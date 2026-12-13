@@ -49,7 +49,7 @@ const fixed={
 // sent as: scripts, styles, fonts, music and the people's faces. Nothing
 // else there is served.
 export const assetTypes={js:'text/javascript',css:'text/css',woff2:'font/woff2',woff:'font/woff',
-  mp3:'audio/mpeg',webp:'image/webp'}
+  glb:'model/gltf-binary',json:'application/json',mp3:'audio/mpeg',webp:'image/webp'}
 // The main page may be framed by itself and by X, which plays the game
 // inside a post. Posts keep framing the link they were made with, so the
 // main page must never refuse it. Nothing else may be framed.

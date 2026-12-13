@@ -31,7 +31,10 @@ function split(bytes){
   return {descriptor,bytes:bytes.subarray(end+8)}
 }
 
-async function pack(){
+import {existsSync} from 'node:fs'
+
+async function player(){
+  if(!existsSync('out/scans/Carla.glb'))return {descriptor:null,bytes:Buffer.alloc(0)}
   // Only the hands and denim sample the scan's color. Tailoring supplies
   // its own normals. Keep the full-resolution model untouched.
   const doc=await io.read('out/scans/Carla.glb').catch(()=>{
@@ -48,6 +51,11 @@ async function pack(){
     descriptor.images.length!==1||descriptor.materials[0].normalTexture||
     !descriptor.animations.some(a=>a.name==='Walk')||
     !descriptor.extensionsRequired.includes('EXT_meshopt_compression'))throw Error('Unexpected player rig')
+  return {descriptor,bytes}
+}
+
+async function pack(){
+  const {descriptor,bytes}=await player()
   const paintings=[],images=[]
   async function add(name,path){
     if(paintings.some(([key])=>key===name))throw Error('Duplicate painting '+name)

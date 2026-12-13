@@ -14,7 +14,7 @@ export function play(ctx,asset,first){
   // Each person is built once, when first chosen, and kept for a change back.
   const cast=new Map()
   const build=(id,model,look)=>{
-    if(!cast.has(id))cast.set(id,makePlayer(model,u,look))
+    if(!cast.has(id))cast.set(id,look?.create ? look.create(scene) : makePlayer(model,u,look))
     return cast.get(id)
   }
   let playing=first?.id||'rook'
@@ -42,7 +42,7 @@ export function play(ctx,asset,first){
     const phase=twilight*twilight*(3-2*twilight)
     u.dusk.value=phase
     u.night.value=phase+(1-phase)*key
-    actor.root.rotation.y=motor.yaw
+    actor.root.rotation.y=actor.fight?.facing??motor.yaw
     actor.update(t,first?0:beat,motor.runSpeed,first,motor.action)
     if(!first&&Math.abs(p.y)<3.1&&actor.feet.contact)
       ctx.footfall?.(actor.feet,Math.min(1.,.3+motor.runSpeed*.113),t)
@@ -56,6 +56,7 @@ export function play(ctx,asset,first){
     ctx.cut?.()
     frame=0
     twilight=+state.night
+    actor.fight?.reset()
     routes.reset()
     motor.reset(position,heading,start)
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,0))
@@ -69,6 +70,13 @@ export function play(ctx,asset,first){
     t=origin+(++frame)*beat
     lens.look(look)
     if(look?.locked)input.locked=true
+    if(actor.fight){
+      if(routes.active)actor.fight.reset()
+      else {
+        if(input.combat && !routes.roaming)routes.roam()
+        actor.fight.step(beat,input,motor,ctx.effect)
+      }
+    }
     motor.step(t,beat,input,lens.yaw,lens.pitch)
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
@@ -95,6 +103,7 @@ export function play(ctx,asset,first){
   }
 
   function render(dt,hide=false){
+    actor.fight?.draw(hide||state.paused||routes.active)
     u.paint.value=+state.paint
     routes.draw(camera,{paused:state.paused,hide})
     ctx.render(t,dt,motor.position,actor)
@@ -119,6 +128,7 @@ export function play(ctx,asset,first){
     next.root.position.copy(actor.root.position)
     next.root.rotation.copy(actor.root.rotation)
     next.wear(actor.outfit)
+    actor.fight?.reset()
     scene.remove(actor.root)
     scene.add(next.root)
     actor=ctx.actor=next

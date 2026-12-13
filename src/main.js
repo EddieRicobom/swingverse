@@ -76,7 +76,7 @@ screen.querySelector('button').onclick=()=>location.reload()
 const arrivals=new Map()
 function join(who){
   if(!who.look)return Promise.resolve(null)
-  if(!arrivals.has(who.id))arrivals.set(who.id,Promise.all([person(who.id),who.look()])
+  if(!arrivals.has(who.id))arrivals.set(who.id,Promise.all([who.id==='eddie'?null:person(who.id),who.look()])
     .then(([asset,look])=>({id:who.id,asset,look})).catch(()=>{
       arrivals.delete(who.id)
       return null
@@ -93,6 +93,7 @@ function fastest(){
 
 function realtime(ctx,game,wardrobe){
   const sound=createSound()
+  ctx.effect=sound.effect
   const assist=cameraAssist(),pulse=haptics()
   // Sound and music are on by default. Browsers let them start on the first key or tap.
   for(const type of ['keydown','pointerdown','pointerup','touchend'])addEventListener(type,()=>{sound.start()},{capture:true})
@@ -160,7 +161,7 @@ function realtime(ctx,game,wardrobe){
       return answer
     },
     // Only the people whose models were packed with this build.
-    people:wardrobe.people.filter(p=>!p.look||__PEOPLE__[p.id]),
+    people:wardrobe.people.filter(p=>p.id==='eddie'||(p.look?__PEOPLE__[p.id]:ctx.hasRook)),
     get person(){return wardrobe.person},
     // Rook changes at once; anyone else once their model has arrived.
     async cast(id){
@@ -371,7 +372,9 @@ async function start(){
   const {asset}=await loading
   progress(.87);await later()
   mark=perf.now()
-  const first=await joining
+  ctx.hasRook=!!asset
+  const first=await joining || (!asset && await join(wardrobe.cast('eddie')))
+  if(!asset&&!first)throw Error('Failed to load Eddie')
   if(!first&&wardrobe.person.look)wardrobe.cast('rook')
   const game=play(ctx,asset,first)
   // The outfit and rope color this browser chose, on before the first frame.

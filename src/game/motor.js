@@ -387,6 +387,10 @@ export function createMotor(ctx) {
       delta.clampLength(0,dt*(braking ? Math.max(stop,drive) : drive))
     }
     v.add(delta)
+    if(input.burst){
+      const {yaw,speed}=input.burst
+      v.set(Math.sin(yaw)*speed,0,Math.cos(yaw)*speed)
+    }
     v.y = support.s?.vy || 0
     wind(p,v,dt,false,heading)
     const onLedge = support.s?.tag === 'parapet'
@@ -1253,7 +1257,8 @@ export function createMotor(ctx) {
       move(kind)
     }
     if (onFoot(action.mode)) {
-      walk(dt,input,grip)
+      if(input.launch)takeOff(10)
+      else walk(dt,input,grip)
       if (!action.wall) face(intent.x,intent.z,dt)
     } else {
       fly(dt,input,grip,viewPitch)
