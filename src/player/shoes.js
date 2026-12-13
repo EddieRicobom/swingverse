@@ -17,11 +17,13 @@ export function shoes(table) {
   for(const side of [-1,1]) sneaker(table, side)
 }
 
-function sneaker({joint,put,tri,panel,cord,ellipsoid,wear}, side) {
+function sneaker({index,joint,put,tri,panel,cord,ellipsoid,wear}, side) {
   wear(SHOE)
   const foot = side>0 ? 'foot_l' : 'foot_r'
   const toe = side>0 ? 'ball_l' : 'ball_r'
-  const shin = side>0 ? 'lowerleg_twist_l' : 'lowerleg_twist_r'
+  // Rigs without twist bones carry the cuff directly on the shin.
+  const twist = side>0 ? 'lowerleg_twist_l' : 'lowerleg_twist_r'
+  const shin = index[twist] != null ? twist : side>0 ? 'lowerleg_l' : 'lowerleg_r'
   const ankle = joint(foot)
   const at = (x,h,z) => V(ankle.x+side*x,ankle.y+h-96,ankle.z+z)
   function weight(p) {
