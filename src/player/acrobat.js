@@ -145,6 +145,42 @@ export function acrobat({rig,root,uniforms}) {
     drag=-.7*stretch
     jolt=0
   }
+  const wallUp=V(), wallForward=V(), wallRight=V(), wallAim=V()
+  const wallFrame=new T.Matrix4()
+  let gravityStride=0
+  // The sole is planted in the facade plane. The capsule remains upright
+  // so clipping and the camera can still use the same city collision mesh.
+  function gravityRun(dt,first,v,normal) {
+    const speed=v.length()
+    const effort=smooth(.8,7,speed)
+    wallUp.copy(normal).applyAxisAngle(Y,-root.rotation.y)
+    wallAim.copy(v).applyAxisAngle(Y,-root.rotation.y)
+    wallAim.addScaledVector(wallUp,-wallAim.dot(wallUp))
+    if(wallAim.lengthSq()<.64)wallAim.copy(first ? Y : wallForward)
+    if(first)wallForward.copy(wallAim).normalize()
+    else wallForward.lerp(wallAim.normalize(),1-Math.exp(-dt*12))
+    wallRight.crossVectors(wallUp,wallForward)
+    if(wallRight.lengthSq()<.001)wallRight.crossVectors(wallUp,Y)
+    wallRight.normalize()
+    wallForward.crossVectors(wallRight,wallUp)
+    const frame=Q().setFromRotationMatrix(wallFrame.makeBasis(wallRight,wallUp,wallForward))
+    gravityStride+=dt*TAU*(.9+2.9*smooth(.8,24,speed))
+    const stride=sin(gravityStride)*effort, swing=cos(gravityStride)*effort
+    const base=frame.clone().multiply(pitch(18*effort))
+    pelvis.set(.023*swing,.53+.031*Math.abs(stride),-.028).applyQuaternion(frame)
+    spine(base.clone().multiply(yaw(8*stride)),base.clone().multiply(yaw(-10*stride)),
+      frame.clone().multiply(pitch(6*effort)))
+    for(const side of [1,-1]) {
+      const reach=side*stride
+      leg(side,frame,32*reach+8*effort,6,2,11+49*max(0,-side*swing),-8-9*reach)
+      arm(side,38*reach-3,15,4,36+19*effort,.58,9,5)
+    }
+    aimX=0
+    aimY=.12
+    furrow=-.4
+    drag=.33*stride
+    jolt=.22*swing
+  }
   function pull(side,anchor,bend) {
     const {upper,fore}=arms[side]
     const start=clavicle(side,29-.156*bend,13)
@@ -1309,7 +1345,7 @@ export function acrobat({rig,root,uniforms}) {
   let interval=1
   const swim=swimming({spine,pelvis,leg,pitch,yaw,roll,arms,clavicle,elbow})
   let mode, elapsed=0, riding=false, surfaced=-Infinity, castSpan=.114, falling=0, braceUntil=-Infinity
-  let lastMove=null
+  let lastMove=null, lastGravity=false
   const lastHip=V(), startHip=V()
   const look=uniforms.look.value, motion=uniforms.motion.value
   const lastLook=look.clone(), lastMotion=motion.clone()
@@ -1326,7 +1362,11 @@ export function acrobat({rig,root,uniforms}) {
     const descend=(action.dive || action.velocity?.y < -6) && (phase<.22 || phase>.48)
     const abort=somersault && (descend || (action.touchdown??Infinity)<.43)
     const move=action.move||null
-    const change=abort || hoist!==riding || mode!==action.mode || (reach!==0 && reach!==hand) || move!==lastMove
+    const gravity=!!action.gravity?.isVector3
+    const firstGravity=gravity && !lastGravity
+    const change=abort || gravity!==lastGravity || hoist!==riding || mode!==action.mode ||
+      (reach!==0 && reach!==hand) || move!==lastMove
+    lastGravity=gravity
     if(action.mode!=='jump') kickSide=0
     else if(lastMove==='wallrun' && move!=='wallrun') kickSide=wallSide
     lastMove=move
@@ -1454,7 +1494,10 @@ export function acrobat({rig,root,uniforms}) {
       recover=min(recover,elapsed+.91*eta+.4*dt)
     }
     freefall=descentPose.step(t,dt,reset,action,v,bank)
-    if(action.flight){
+    if(gravity){
+      trick=null
+      gravityRun(dt,firstGravity||reset,v,action.gravity)
+    } else if(action.flight || action.phase || action.orbit==='apex'){
       trick=null
       soar(t,v)
     } else if(mode==='swim') {

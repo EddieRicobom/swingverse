@@ -45,7 +45,12 @@ export function winds({expanded,borough,crossing,edges:own}) {
     return false
   }
 
-  function wind(p,v,dt,air,heading) {
+  function inside(p) {
+    locate(p)
+    return edges.every(([axis,limit,sign]) => (p[axis]-limit)*sign >= -1e-6)
+  }
+
+  function wind(p,v,dt,air,heading,ceiling=480,brake=54) {
     locate(p)
     for (const [axis,limit,sign] of edges) {
       const distance = (p[axis]-limit)*sign
@@ -59,7 +64,7 @@ export function winds({expanded,borough,crossing,edges:own}) {
       }
       const out = -v[axis]*sign
       if (out <= 0) continue
-      const speed = air ? Math.sqrt(2*54*room) : room/dt
+      const speed = air ? Math.sqrt(2*brake*room) : room/dt
       const target = Math.min(out,speed,room/dt)
       if (target < out && heading[axis]*sign < -.23) {
         const k = target/out
@@ -67,7 +72,7 @@ export function winds({expanded,borough,crossing,edges:own}) {
         v.z *= k
       } else v[axis] = -sign*target
     }
-    if (p.y > 480 && v.y > 0) v.y -= dt*(p.y-480)*3
+    if (p.y > ceiling && v.y > 0) v.y -= dt*(p.y-ceiling)*3
   }
-  return {leaving,wind,boundary}
+  return {leaving,wind,boundary,inside}
 }

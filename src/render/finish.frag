@@ -117,6 +117,7 @@ vec3 superprint(vec3 col,vec2 uv,float dots,float grain){
 /* water */
 /* gesture */
 /* contact */
+/* power effects */
 vec3 filmic(vec3 col){
   vec3 x = max(vec3(0.),col-.729);
   return min(col,vec3(.729))+x/(1.+x*3.44);
@@ -219,7 +220,7 @@ vec3 flourishes(vec3 col,vec2 p,float grain){
 }
 /* actor */
 void main(){
-  vec2 p=point;
+  vec2 p=powerRefraction(point);
   float z=meters(p);
   vec3 col=scan(p,z);
   if(loadOnWall>.001)col=palmShadows(col,p,z);
@@ -334,5 +335,6 @@ void main(){
   work=impressionInk(work,p,q,dots,grain);
   if(extra.x>.001)work=flourishes(work,p,grain);
   col=mix(col,work,paint);
+  col=powerExposure(col,point,z,grain,dots,edges,fold);
   gl_FragColor=vec4(filmic(max(col,vec3(0.))),1.);
 }

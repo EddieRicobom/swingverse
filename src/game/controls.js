@@ -1,9 +1,10 @@
 import { overlay } from './input/overlay.js'
 import { pointers } from './input/pointers.js'
 import { gamepad } from './input/gamepad.js'
+import { abilities } from './input/power-wheel.js'
 
 const shortcuts = {
-  KeyG:'flight', KeyX:'rush', KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
+  KeyG:'flight', KeyX:'rush', KeyZ:'wheel', KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
   KeyR:'reset', KeyV:'reset', KeyF:'face', KeyT:'face', KeyH:'hide'
 }
 const actions = {
@@ -13,6 +14,7 @@ const directions = new Set([
   'KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown'
 ])
+const extraPowers = new Set(abilities.slice(2).map(ability=>ability.id))
 
 // A quick tap between simulation steps must still get one full tick, even
 // during frame drops. Overlapping hands/keys count as one continuous hold.
@@ -53,6 +55,7 @@ export function controls(canvas, config) {
   state.haptics = !!config.haptics?.on
   const keys = new Set()
   const toggles = {flight:false,rush:false}
+  let power
   const jump = button(), grip = button(), dive = button()
   let gripWins = false
   const held = {jump, grip, dive}
@@ -63,6 +66,18 @@ export function controls(canvas, config) {
   ui.rumbles = pad.haptic
 
   function invoke(action, event) {
+    if (action === 'wheel') {
+      if (state.paused || state.hide) return
+      if (ui.wheel.open) return ui.wheel.close()
+      reset()
+      pointer.releaseLock()
+      ui.wheel.show()
+      return
+    }
+    if (extraPowers.has(action)) {
+      if (!state.paused) power = action
+      return
+    }
     if (Object.hasOwn(toggles,action)) {
       if (!state.paused) toggles[action] = !toggles[action]
       event?.target?.closest?.('button')?.blur()
@@ -86,6 +101,7 @@ export function controls(canvas, config) {
       held[actions[code]]?.set(code, false)
       return
     }
+    if (ui.wheel.open) return
     const typing = e.isComposing || e.target.isContentEditable || e.target.matches?.('textarea, input, select')
     // Tab opens and closes the leaderboard. Shift+Tab, and Tab in a text
     // field, still move focus.
@@ -119,6 +135,7 @@ export function controls(canvas, config) {
   function reset() {
     keys.clear()
     toggles.flight = toggles.rush = false
+    power = undefined
     grip.reset()
     jump.reset()
     dive.reset()
@@ -159,9 +176,11 @@ export function controls(canvas, config) {
     if (swing && !gripped) gripWins = true
     else if (plunge && !diving) gripWins = false
     const {flight,rush} = toggles
+    const ability = power
     toggles.flight = toggles.rush = false
+    power = undefined
     return {
-      flight,rush,
+      flight,rush,power:ability,
       x:x/length, y:y/length,
       walk:keys.has('KeyC'),
       run:keys.has('ShiftLeft') || keys.has('ShiftRight') || pointer.run || pad.run,
@@ -194,5 +213,6 @@ export function controls(canvas, config) {
   }
 
   return { read, look, reset, sync, menu:ui, rumble:pad.rumble, feel:pad.feel,
+    get choosingPower(){return ui.wheel.open}, powers:ui.powers,
     get device(){return ui.device}, get hide() { return state.hide }, dispose }
 }

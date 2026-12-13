@@ -109,6 +109,7 @@ void main(){
 const fragment = common + /* glsl */`
 uniform sampler2D scan, art, twill;
 uniform vec2 damp;
+uniform vec4 powerSubject, powerFrame;
 #ifdef CITY_LIGHTS
 uniform int lightCount;
 uniform vec4 lantern[6], flare[6];
@@ -452,6 +453,33 @@ void main(){
   float pressure=hair?.44:skin?.42:metal?.28:.65;
   float grain=1.+.114*tooth+.10*fibre*(1.-.63*ss(.11,.82,lamp));
   c*=mix(1.,grain,pressure*paint);
+  float phase=powerSubject.x, plasma=powerSubject.y, boost=powerSubject.z, reversed=powerSubject.w;
+  if(phase+plasma+boost+reversed>.003){
+    float tick=powerFrame.z;
+    float fringe=pow(edge,2.8);
+    float corona=ss(.34,.97,edge);
+    // Flow follows the seams so the energy stays attached through a stride.
+    vec2 field=warp*vec2(.019,.026);
+    float fold=noise(field+vec2(-tick*2.7,tick*3.5));
+    float braid=field.x+.32*field.y+2.7*fold+2.1*sin(field.y*.82-7.*tick);
+    float arc=abs(sin(braid*2.8-16.*tick));
+    float aa=min(.15,.35*fwidth(braid));
+    float filament=ss(.073+aa,.017,arc)*ss(.37,.66,fold);
+    vec3 violet=vec3(.44,.065,1.18), coral=vec3(1.68,.22,.48),
+      mint=vec3(.22,1.35,1.18), amber=vec3(1.65,1.14,.46);
+    vec3 plasmaInk=mix(violet,coral,ss(.27,.74,fold));
+    vec3 spectrum=mix(violet,mint,ss(.19,.73,ndv));
+    // The cut opens actual gaps in the figure and its depth silhouette.
+    // Keep the grazing edge and a moving lattice of luminous detail.
+    float stipple=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    float spectralBand=.64+.36*sin(.051*rest.y-15.*tick+3.1*fold);
+    if(stipple<phase*(.74-.50*fringe-.14*filament-.11*spectralBand))discard;
+    c=mix(c,spectrum*(.11+.28*corona)+.24*mint*spectralBand*fringe,phase*.89);
+    c=mix(c,.12*c+plasmaInk*(.1+.6*corona+.5*fold),plasma*.82);
+    c+=(mint*.59+plasmaInk*.75)*filament*plasma+amber*pow(fringe,2.)*plasma*.71;
+    c+=boost*filament*mix(mint,amber,boost)*(.40+.6*corona);
+    c=mix(c,c*.58+vec3(.66,.28,1.24)*fringe*.71,reversed*.67);
+  }
   // The opaque figure leaves a coverage mask for the final ink pass.
   gl_FragColor=vec4(max(c,vec3(.005)),0.);
 }

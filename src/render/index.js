@@ -31,7 +31,11 @@ export function makeStage(canvas,{sky,art={},low=false,quality=createQuality({ti
   const scene=new T.Scene(),ticks=[],shapes=[]
   const u={time:prop(0),night:prop(0),sun:prop(new T.Vector3(.26,.225,-.94).normalize()),
     focus:prop(4.65),wind:prop(.55),lit:prop(1),paint:prop(1),sunRay:prop(new T.Vector3()),
-    dusk:prop(0),vision:prop(0),weave:prop(swatches())}
+    dusk:prop(0),vision:prop(0),weave:prop(swatches()),
+    powerSubject:prop(new T.Vector4()),
+    powerWeather:prop(new T.Vector4()),
+    powerFrame:prop(new T.Vector4()),
+    powerLens:prop(new T.Vector4(.5,.5,1,0))}
   const ctx={canvas,renderer,scene,camera,low,u,art,quality,shapes,ticks,
     tick(fn){ticks.push(fn)},
     solid(x,y,z,w,h,d,{yaw=0,r=0,slope=0,tag='building',grip=true,roof=true,camera=true,player=true}={}){

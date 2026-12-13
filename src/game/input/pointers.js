@@ -45,6 +45,12 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
       document.exitPointerLock()
     }
   }
+  function releaseLock() {
+    if (!captured()) return
+    restore = locked = false
+    captureStart = null
+    document.exitPointerLock()
+  }
   on(document,'pointerlockchange',()=>{
     if (captured()) {
       if (state.paused) return document.exitPointerLock()
@@ -366,7 +372,7 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
   return {
     look, reset, get x(){return x}, get y(){return y}, get run(){return run}, get whip(){return whip},
     get aiming(){return !!swing},
-    lock, pauseChanged, get restore(){return restore},
+    lock, pauseChanged, releaseLock, get restore(){return restore},
     get justExited(){return performance.now()-exited < 180},
     dispose(){
       if (captured()) document.exitPointerLock()

@@ -11,6 +11,7 @@ import { zipline, ZIP } from './motion/zip.js'
 import { tether } from './motion/tether.js'
 import { stance } from './motion/stance.js'
 import { wallRun } from './motion/wallrun.js'
+import { powerMotion, STRATOSPHERE, MACH } from './motion/powers.js'
 
 // Bumped whenever a change to the movement would alter a timed run. Each
 // leaderboard row records the version it was set on; boards carry over.
@@ -42,7 +43,7 @@ const wrap = angle => Math.atan2(Math.sin(angle),Math.cos(angle))
 export function createMotor(ctx) {
   const geo = geometry(ctx,home)
   const waterAt = ctx.crossing ? ctx.waterAt || ((x,z) => z < -135 && z > -662) : null
-  const {wind,leaving,boundary} = winds(ctx)
+  const {wind,leaving,boundary,inside} = winds(ctx)
   const feet = body(geo,waterAt,leaving)
   const p = new Vector3(), v = new Vector3(), ride = new Vector3()
   const grade = new Vector3(), toeGrade = new Vector3()
@@ -53,7 +54,7 @@ export function createMotor(ctx) {
     boundary:false, ascent:null, hoist:null, holdDist:0, releaseRise:0,
     move:null, moveAge:0, flow:0, releaseQuality:0, releaseAge:Infinity, hang:0, speed:0, swivel:0,
     cornerLeft:null, cornerRight:null, runWall:null}
-  const motor = {position:p, velocity:v, yaw:Math.PI, runSpeed:0, action, reset, step, cast:geo.cast}
+  const motor = {position:p, velocity:v, yaw:Math.PI, runSpeed:0, action, reset, step, teleport, restore}
   const river = waterAt && water(waterAt,feet,p,v,action)
   const canopy = awning(geo,p,v)
   const rope = strand(geo,feet,p,v,action)
@@ -62,6 +63,9 @@ export function createMotor(ctx) {
   const zip = zipline(geo,feet,p,v,action)
   const corner = tether(geo,feet,p,v,action)
   const runner = wallRun(geo,feet,p,v,action,G)
+  const powers = powerMotion({geo,feet,p,v,action,inside,wind,air:breakContact,land,waterAt,teleport,face})
+  motor.cast = powers.cast
+  motor.aim = powers.aim
   const intent = new Vector3(), heading = new Vector3(), forward = new Vector3()
   const course = new Vector3(), delta = new Vector3()
   const launch = new Vector3(), deck = new Vector3()
@@ -71,6 +75,7 @@ export function createMotor(ctx) {
   let support, grace, buffer, leapTime, wallWait, lastJump, lastGrip, pushing, recast, toe
   let line, tapped, eta, slide, landed, flicked, level, stalled
   let flick, flickAge, flickTry, view, viewHold, settle, settleYaw, lastView, drift, coast, cling, snag, crest, shove
+  let fastest = 0, machDelay = 0, brakeDelay = 0
 
   // A move is the finer state within a mode: zip, point, launch, corner,
   // skid or roll. The mode itself stays one the rig already knows.
@@ -131,6 +136,8 @@ export function createMotor(ctx) {
     corner.reset()
     action.move = null
     action.flight = action.rush = false
+    powers.reset()
+    fastest = machDelay = brakeDelay = 0
     action.moveAge = 0
     action.impactSpeed = action.landSpeed = 0
     action.cornerLeft = action.cornerRight = null
@@ -1068,38 +1075,100 @@ export function createMotor(ctx) {
     }
   }
 
+  function breakContact() {
+    ascent.clear()
+    rope.release()
+    endLine()
+    zip.reset()
+    corner.reset()
+    walls.reset()
+    runner.clear()
+    canopy.clear()
+    action.lip = action.ironCast = action.hoist = null
+    action.releaseRise = 0
+    action.moveAge = 0
+    action.anchor = null
+    action.hand = action.tension = 0
+    action.swivel = 0
+    support = null
+    grace = buffer = recast = 0
+    leapTime = 0
+    lastGrip = lastJump = false
+    blocked = landed = dropping = coast = false
+    eta = Infinity
+    mode('air')
+  }
+
+  function relocate(position,velocity,yaw) {
+    p.copy(position)
+    if (velocity) v.copy(velocity)
+    else v.setScalar(0)
+    if (Number.isFinite(yaw)) motor.yaw = yaw
+    breakContact()
+    feet.reset()
+    powers.relocate()
+    apex = p.y
+    if (!action.flight && !action.orbit && !action.phase && v.y<=.1) {
+      if (river?.contact()) mode('swim')
+      else {
+        support = feet.below(p.x,p.y+.02,p.z,.04)
+        if(support){
+          p.y = support.y
+          mode('ground')
+        }
+      }
+    }
+    action.clearance = support ? 0 : 150
+    action.touchdown = Infinity
+    action.speed = motor.runSpeed = onFoot(action.mode) ? flat(v) : v.length()
+    action.drop = 0
+    river?.observe()
+    platform()
+  }
+
+  function teleport(position,{velocity,yaw,time}={}) {
+    if (!position || !powers.clear(position.x,position.y,position.z))return false
+    if (Number.isFinite(time)) geo.update(time,p)
+    if (!powers.clear(position.x,position.y,position.z))return false
+    relocate(position,velocity,yaw)
+    return true
+  }
+
+  function restore(snapshot,time) {
+    if (Number.isFinite(time)) geo.update(time,p)
+    const {position,velocity,yaw} = snapshot
+    if (!position || !snapshot.phase && !powers.clear(position.x,position.y,position.z))return false
+    action.flight = !!snapshot.flight
+    action.rush = !!snapshot.rush
+    action.phase = !!snapshot.phase
+    action.gravity = !!snapshot.gravity
+    action.orbit = snapshot.orbit || false
+    action.boom = action.warp = null
+    relocate(position,velocity,yaw)
+    fastest = v.length()
+    return true
+  }
+
   // Flight uses the same swept capsule, city edges and landing contacts as a swing.
   function soar(dt,input) {
     if (action.mode!=='air' || !action.flight) {
       const launch = !!support || action.mode==='swim'
-      ascent.clear()
-      rope.release()
-      endLine()
-      zip.reset()
-      corner.reset()
-      walls.reset()
-      runner.clear()
-      canopy.clear()
-      action.lip=action.ironCast=action.hoist=null
-      action.move=null
-      action.releaseRise=0
-      support=null
-      grace=buffer=0
-      blocked=landed=dropping=false
-      mode('air')
+      breakContact()
       if (launch) v.y=16
       else v.y=Math.max(-16,v.y)
       action.flight=true
     }
-    const top = action.rush ? (input.run ? 128 : 88) : input.run ? 58 : 31
+    const stratosphere = MathUtils.smoothstep(p.y,240,640)
+    const top = action.rush ? (input.run ? 144+256*stratosphere : 88) :
+      input.run ? 72+39*stratosphere : 31
     const vertical = (input.jump ? 1 : 0)-(input.dive ? 1 : 0)
     delta.copy(intent).multiplyScalar(top)
     delta.y=vertical*top*.75
     delta.clampLength(0,top)
     v.lerp(delta,1-Math.exp(-dt*(intent.lengthSq() ? 6.8 : 10)))
     if(v.lengthSq()<.001)v.setScalar(0)
-    wind(p,v,dt,true,heading)
-    if(v.y>0)v.y=Math.min(v.y,Math.max(0,(680-p.y)*2))
+    wind(p,v,dt,true,heading,STRATOSPHERE,620)
+    if(v.y>0)v.y=Math.min(v.y,Math.max(0,(STRATOSPHERE-p.y)*2))
     const count=Math.max(1,Math.ceil(v.length()*dt/.48))
     for(let i=0;i<count;i++){
       const {support:floor,impact}=feet.move(p,v,dt/count,false,heading)
@@ -1123,6 +1192,7 @@ export function createMotor(ctx) {
 
   function step(t,dt,input={},viewYaw=0,viewPitch=0,rate=1) {
     if (!(dt > 0)) return
+    action.warp = action.boom = null
     if (river) {
       action.splashAge += dt
       action.wetTouch = false
@@ -1130,7 +1200,21 @@ export function createMotor(ctx) {
     action.catchAge += dt
     action.releaseAge += dt
     if(input.rush)action.rush=!action.rush
+    const before = v.length()
     advance(t,dt,input,viewYaw,viewPitch,rate)
+    machDelay = Math.max(0,machDelay-dt)
+    brakeDelay = Math.max(0,brakeDelay-dt)
+    const powered = action.rush || action.flight || action.orbit
+    const speed = v.length()
+    if(powered && before<MACH && speed>=MACH && !machDelay){
+      action.boom ??= 'mach'
+      machDelay = .8
+    } else if(powered && fastest>=54 && speed<fastest*.48 && !brakeDelay){
+      action.boom ??= 'brake'
+      fastest = speed
+      brakeDelay = .6
+    }
+    fastest = powered ? Math.max(speed,fastest*Math.exp(-dt*1.7)) : 0
     corner.scout(dt,!support && !action.wall && !line && action.mode !== 'swim')
     // The chain is spent by standing around, climbing or a long fall
     // without a line. It survives the gap between two swings.
@@ -1213,6 +1297,10 @@ export function createMotor(ctx) {
     heading.copy(intent.lengthSq() > .0025 ? intent : forward).normalize()
 
     action.boundary = boundary(p,heading)
+    if(powers.advance(dt,input,viewYaw,viewPitch,heading,intent,forward)){
+      platform()
+      return
+    }
     if(input.grip || input.gripDown || (action.flight && input.flight)){
       if(action.flight){
         action.flight=false

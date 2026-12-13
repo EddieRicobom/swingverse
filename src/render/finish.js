@@ -2,6 +2,7 @@ import * as T from 'three'
 import frag from './finish.frag?raw'
 import dust from './dust.frag?raw'
 import wet from './puddles.frag?raw'
+import powers from './powers.frag?raw'
 import {gesture} from './gesture.js'
 import {contactInk,wallShade} from './touch.js'
 import {shadowCode} from './shadows.js'
@@ -80,6 +81,7 @@ export function film(ctx){
   const surface=frag.replace('/* actor */',()=>edgeActor).replace('/* water */',()=>wet)
     .replace('/* gesture */',()=>gestureLayer.pigment)
     .replace('/* contact */',()=>contactInk)
+    .replace('/* power effects */',()=>powers)
   const output=new T.ShaderMaterial({vertexShader:quad,fragmentShader:surface,depthTest:false,depthWrite:false,
     defines:low?{SHORT_TRACE:1}:{},
     uniforms:{...lens,...gestureLayer.uniforms,...climbing.uniforms,film:value(hdr.texture),stepSize:value(new T.Vector2()),

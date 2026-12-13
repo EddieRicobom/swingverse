@@ -253,6 +253,7 @@ function realtime(ctx,game,wardrobe){
     now=Math.max(now,prev)
     const elapsed=(now-prev)*.001
     prev=now
+    if(ui.choosingPower){pending=0;lastStep=now;return}
     if((state.paused||!elapsed)&&!refresh&&!resize)return
     if(!state.paused)pending+=Math.min(elapsed,12*beat)
     // Rounded timestamps can alternate missed and double ticks at 60 Hz.
@@ -274,12 +275,22 @@ function realtime(ctx,game,wardrobe){
         moved=true
         report?.stage('input')
       }
-      if((input.flight||input.rush)&&race.state==='run')attempts?.restart()
+      if((input.flight||input.rush||input.power)&&race.state==='run')attempts?.restart()
       game.step(input,ui.look(beat))
       if((input.flight||input.rush)&&race.roaming){
         const on=input.rush?game.motor.action.rush:game.motor.action.flight
         sound.effect((audio,out)=>surge(audio,out,input.rush,on))
         ui.rumble?.(on?.38:.15,.34,90)
+      }
+      if(input.power&&race.roaming){
+        const on=game.powers.active.has(input.power)||!!game.motor.action.warp
+        sound.effect((audio,out)=>abilityCue(audio,out,input.power,on))
+        ui.rumble?.(on?.27:.1,.2,75)
+      }
+      const front=game.motor.action.boom
+      if(front){
+        sound.effect((audio,out)=>abilityCue(audio,out,'shock',true))
+        ui.rumble?.(.64,.44,160)
       }
       ui.feel?.(game.motor.action)
       stats?.step(input,ui.device,game.motor.action,game.challengeOn,game.finished,beat,clock)
@@ -311,6 +322,7 @@ function realtime(ctx,game,wardrobe){
     if(resize)fit()
     refresh=false
     ui.sync({sound:sound.on,boundary:game.motor.action.boundary,flight:game.motor.action.flight,rush:game.motor.action.rush})
+    ui.powers(game.powers)
     const drawing=perf.now()
     game.render(n*beat,ui.hide)
     playing?.show(!state.paused&&!ui.hide)
@@ -454,6 +466,33 @@ function chime(bell,out,index,last){
     gain.gain.exponentialRampToValueAtTime(.0001,at+delay+length)
     tone.connect(gain).connect(out)
     tone.start(at+delay); tone.stop(at+delay+length+.05)
+  }
+}
+
+// Pitch contours follow the direction of the gesture. Echoes stagger the
+// same interval, while a pressure front drops quickly to a low rumble.
+const pitches={
+  warp:[880,55,.22],portal:[147,588,.49],rewind:[1320,165,.62],
+  orbit:[73,440,.57],gravity:[220,110,.31],clone:[392,494,.45],
+  energy:[165,660,.49],storm:[98,38,.83],vision:[440,880,.39],
+  phase:[587,293,.53],shock:[125,31,.54]
+}
+function abilityCue(audio,out,key,on){
+  const [low,high,span]=pitches[key]
+  const bass=key==='shock'||key==='storm'
+  for(let i=0;i<3;i++){
+    const start=audio.currentTime+i*(key==='clone'?.096:bass?.037:.023)
+    const node=audio.createOscillator(),gain=audio.createGain()
+    const ratio=bass?1+.11*i:[1,1.5,2][i]
+    node.type=bass&&i===1?'triangle':'sine'
+    node.frequency.setValueAtTime((on?low:high)*ratio,start)
+    node.frequency.exponentialRampToValueAtTime((on?high:low)*ratio,start+span*.68)
+    gain.gain.setValueAtTime(0,start)
+    gain.gain.linearRampToValueAtTime((bass?.22:.085)/(1+i),start+(bass?.009:.025))
+    gain.gain.exponentialRampToValueAtTime(.0001,start+span)
+    node.connect(gain).connect(out)
+    node.start(start)
+    node.stop(start+span+.01)
   }
 }
 

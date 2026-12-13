@@ -1,0 +1,213 @@
+.ink-controls .powers {
+  position:absolute;
+  right:calc(var(--right) + 16px);
+  top:calc(var(--top) + 112px);
+  display:grid;
+  justify-items:end;
+  gap:4px;
+}
+.ink-controls .power-launch {
+  padding:0 12px;
+  min-height:44px;
+  border-right:3px solid var(--sun);
+  background:linear-gradient(110deg,#332345,#1c1530);
+  box-shadow:2px 3px 0 #10091ab0,inset 0 -2px #ffe8cb24;
+  font:italic 800 17px/1 'Barlow Condensed',sans-serif;
+  text-transform:uppercase;
+}
+.ink-controls .power-launch:is(:focus-visible,:hover) {background:#4a2f55}
+.ink-controls.controller .power-launch kbd.gamepad {display:block!important}
+.power-launch i {
+  width:18px;
+  aspect-ratio:1;
+  border-radius:50%;
+  background:repeating-conic-gradient(var(--sun) 0deg 26deg,transparent 27deg 30deg);
+  mask:radial-gradient(circle,transparent 43%,#000 48%,#000 68%,transparent 73%);
+}
+.power-launch span {
+  display:grid;
+  place-items:center;
+  width:19px;
+  height:19px;
+  background:var(--sun);
+  color:var(--ink);
+}
+.power-status {
+  color:var(--sheet);
+  background:#19132be8;
+  padding:4px 7px;
+  font-size:13px;
+  max-width:min(235px,60vw);
+  text-align:right;
+}
+.power-status:empty {display:none}
+.ink-controls dialog.power-wheel {
+  color:var(--sheet);
+  padding:6px 8px;
+  margin:auto;
+  border:none;
+  width:min(95vw,640px);
+  height:fit-content;
+  background:none;
+  box-shadow:none;
+  pointer-events:auto;
+  overflow:visible;
+  touch-action:manipulation;
+}
+.ink-controls .power-wheel::backdrop {
+  background:radial-gradient(ellipse,#1d1631b3 24%,#100b1cd9 82%);
+  backdrop-filter:blur(6px) saturate(.8);
+}
+.power-wheel header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding-inline:clamp(4px,9vw,72px);
+}
+.power-wheel h2 {
+  font:italic 800 clamp(24px,4vw,35px)/1 'Barlow Condensed',sans-serif;
+  letter-spacing:.045em;
+  text-transform:uppercase;
+  margin:0;
+  text-shadow:2px 2px #170e21;
+}
+.ink-controls .power-wheel .power-close {
+  min-height:44px;
+  padding:0 10px;
+  font-size:13px;
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+.power-dial {
+  --hue:186;
+  --accent:hsl(var(--hue) 88% 73%);
+  position:relative;
+  width:min(100%,max(360px,64dvh),540px);
+  height:min(80vw,max(260px,72dvh),500px);
+  min-height:242px;
+  margin:0 auto;
+  isolation:isolate;
+}
+.power-dial::before,.power-dial::after {
+  content:'';
+  position:absolute;
+  pointer-events:none;
+  z-index:-1;
+  border-radius:50%;
+}
+.power-dial::before {
+  inset:3% 2%;
+  box-shadow:0 0 38px #130c27ad;
+  border:1px solid #ffe8cb48;
+}
+.power-dial::after {
+  inset:6% 5%;
+  border:1px dashed #ffedcf36;
+}
+.power-dial .power-wedge {
+  position:absolute;
+  pointer-events:none;
+  z-index:-2;
+  inset:3% 2%;
+  --fill:color-mix(in srgb,var(--ability) 22%,#1e152c);
+  background:conic-gradient(from var(--start,0deg),transparent 0deg .8deg,
+    color-mix(in srgb,var(--ability) 48%,var(--fill)) .8deg 1.5deg,var(--fill) 1.5deg calc(var(--span,30deg) - 1.5deg),
+    color-mix(in srgb,var(--ability) 52%,var(--fill)) calc(var(--span,30deg) - 1.5deg) calc(var(--span,30deg) - .8deg),
+    transparent calc(var(--span,30deg) - .8deg));
+  mask:radial-gradient(ellipse closest-side,transparent 58%,#000 58.5%,#000 99.2%,transparent 99.7%);
+}
+.power-dial .power-wedge.active {--fill:color-mix(in srgb,var(--ability) 40%,#151026)}
+.power-dial .power-wedge.selected {
+  --fill:color-mix(in srgb,var(--ability) 65%,#201225);
+}
+.power-wedge::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse closest-side,transparent 88%,#1a0c2775);
+}
+.ink-controls .power-segment {
+  position:absolute;
+  left:var(--x);
+  top:var(--y);
+  transform:translate(-50%,-50%);
+  min-height:44px;
+  min-width:44px;
+  padding:3px 2px;
+  gap:4px;
+  white-space:normal;
+  width:max-content;
+  max-width:27%;
+  color:var(--sheet);
+  text-shadow:1px 1px 2px #110b19;
+  font:italic 800 clamp(12px,3.25vw,19px)/1 'Barlow Condensed',sans-serif;
+  text-transform:uppercase;
+}
+.power-segment i {
+  display:none;
+  width:5px;
+  height:5px;
+  flex:none;
+  transform:rotate(45deg);
+  background:var(--ability);
+  box-shadow:0 0 6px var(--ability);
+}
+.power-segment.active i {display:block}
+.ink-controls .power-segment.selected {
+  color:#fff9ec;
+  text-shadow:0 1px 2px #12081e,0 0 3px #12081e;
+  z-index:1;
+}
+.ink-controls .power-segment:focus-visible {outline:none}
+.ink-controls .power-segment:focus-visible span {text-decoration:underline;text-underline-offset:3px}
+.power-segment.selected i {background:#1b1426}
+.power-hub {
+  position:absolute;
+  inset:23% 21%;
+  border-radius:50%;
+  display:grid;
+  place-content:center;
+  justify-items:center;
+  gap:6px;
+  text-align:center;
+  padding:10px 14%;
+  background:radial-gradient(ellipse,#321c43,#181224 75%);
+  box-shadow:inset 0 0 37px #160d20,0 0 0 5px #100a19a1;
+  border:1px solid hsl(var(--hue) 76% 78% / .6);
+}
+.power-hub b {
+  color:var(--accent);
+  font:italic 800 clamp(18px,4vw,31px)/1 'Barlow Condensed',sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.02em;
+}
+.power-hub p {
+  margin:0;
+  max-width:22ch;
+  color:#ffedcfe8;
+  font-size:clamp(11px,2.9vw,15px);
+  line-height:1.2;
+}
+.power-wheel footer {
+  text-align:center;
+  font-size:clamp(11px,2.6vw,14px);
+  padding-block:3px;
+  color:#ffedcfc9;
+}
+.power-wheel footer span {margin:0 .4ch;color:var(--sun)}
+@media (max-width:420px) {
+  .power-dial {width:96%;height:min(88vw,68dvh)}
+  .power-hub {padding-inline:7%}
+}
+@media (max-width:360px) {
+  .power-segment.active i {width:4px;height:4px}
+  .ink-controls .power-segment {gap:2px;font-size:11px}
+}
+@media (max-height:520px) {
+  .ink-controls .powers {right:calc(var(--right) + 72px);top:calc(var(--top) + 60px)}
+  .power-dial {height:min(67dvh,345px);min-height:176px;width:min(95%,470px)}
+  .ink-controls .power-segment {min-height:32px;max-width:22%;font-size:14px}
+  .power-hub {gap:3px;padding-inline:10%}
+  .power-hub b {font-size:21px}
+  .power-hub p {font-size:12px}
+}

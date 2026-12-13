@@ -504,30 +504,3 @@ body:has(>#open-full) .ink-controls .play .pause {top:calc(var(--top) + 50px)}
   .ink-controls * {transition:none!important}
   .ink-controls .cue {animation-timing-function:step-end}
 }
-
-/* Both switches stay reachable without covering the movement pad. */
-.ink-controls .powers {
-  position:absolute;
-  right:calc(var(--right) + 16px);
-  top:calc(var(--top) + 112px);
-  display:grid;
-  justify-items:end;
-  gap:6px;
-}
-.ink-controls .powers button {
-  position:static;
-  background:rgba(32,27,52,.86);
-  border-right:3px solid var(--sun);
-  border-radius:6px 2px 2px 6px;
-  padding:7px 10px;
-  opacity:.94;
-  font:italic 800 16px/1 'Barlow Condensed',sans-serif;
-  text-transform:uppercase;
-}
-.ink-controls .powers [aria-pressed=true] {background:var(--sun);color:var(--ink);border-color:var(--sheet)}
-.ink-controls .powers small:not(:empty) {background:var(--ink);padding:4px 7px;border-radius:4px}
-.ink-controls.touch .powers button {min-height:42px;min-width:60px}
-@media (max-height:520px) {
-  .ink-controls .powers {right:calc(var(--right) + 72px);top:calc(var(--top) + 60px);grid-template-columns:auto auto}
-  .ink-controls .powers small {grid-column:1/-1}
-}

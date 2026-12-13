@@ -92,6 +92,13 @@ export function gamepad(on, state, held, ui, invoke) {
     const [x,y,u,v] = g.axes
     const move = scale(x,y,.16), aim = scale(u,v,.14)
     if (move || aim || down) ui.activity('controller')
+    if (ui.wheel?.open) {
+      if (down & (MENU|B)) ui.wheel.close()
+      else if (down & A) ui.wheel.activate()
+      else if (down & (RIGHT|DOWN)) ui.wheel.move(1)
+      else if (down & (LEFT|UP)) ui.wheel.move(-1)
+      return
+    }
     if (down & MENU) return invoke('togglePause')
     // View restarts on the summit from anywhere, a race's results card included.
     if (down & VIEW) return invoke('reset')
@@ -105,6 +112,7 @@ export function gamepad(on, state, held, ui, invoke) {
       return
     }
     // A click of the right stick faces the race's sphere.
+    if (down & UP) return invoke('wheel')
     if (down & Y) invoke('flight')
     if (down & X) invoke('rush')
     if (down & RS) invoke('face')

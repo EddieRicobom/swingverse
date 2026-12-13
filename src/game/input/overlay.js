@@ -2,6 +2,7 @@ import './controls.css'
 import { icon, ring } from './ink.js'
 import { form } from '../signup.js'
 import { markup as menuCard, key, SETTINGS, spoken, offered } from './menu.js'
+import { powerWheel, powerWheelMarkup } from './power-wheel.js'
 
 const touch = (role, label) => `
   <button data-hold="${role}" type="button" aria-label="${label}">
@@ -11,11 +12,6 @@ const touch = (role, label) => `
 function markup(options) {
   return `
     <div class="play">
-      <div class="powers" role="group" aria-label="Free roam powers">
-        <button type="button" data-do="flight" aria-keyshortcuts="G" title="Fly · Space to climb, Q to descend"><kbd>G</kbd><i class="gamepad">Y</i>Fly</button>
-        <button type="button" data-do="rush" aria-keyshortcuts="X" title="Super speed · Slow the city"><kbd>X</kbd><i class="gamepad">X</i>Rush</button>
-        <small></small>
-      </div>
       <div class="cue">
         <div class="keys">
           <span>${key('WASD')} Move</span>
@@ -45,7 +41,8 @@ function markup(options) {
       </article>
       <article class="race" tabindex="-1" hidden></article>
       <article class="panel" tabindex="-1" hidden></article>
-    </dialog>`
+    </dialog>
+    ${powerWheelMarkup}`
 }
 
 export function overlay(on, state, invoke, canPulse=false) {
@@ -62,7 +59,7 @@ export function overlay(on, state, invoke, canPulse=false) {
   const initial = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'
   root.innerHTML = markup({signup:__SIGNUP__, state:looks(), device, mode:initial})
   const get = query => root.querySelector(query)
-  const menu = get('dialog'), pad = get('.pad'), cue = get('.cue')
+  const menu = get('dialog.card'), pad = get('.pad'), cue = get('.cue')
   const output = get('output'), base = get('.stick'), knob = get('.stick i')
   const swing = get('[data-hold="grip"] svg:last-child')
   const settings = get('.settings'), full = get('.settings [data-do="fullscreen"]')
@@ -80,6 +77,28 @@ export function overlay(on, state, invoke, canPulse=false) {
   }
   root.classList.add(mode)
   document.body.append(root)
+  const status = document.createElement('small')
+  status.className = 'power-status'
+  get('.powers').append(status)
+  const wheel = powerWheel(on, root, (name,event)=>invoke(name,event))
+  let lastPowers
+
+  function powers(system) {
+    lastPowers=system
+    const active = system?.active
+    wheel.update(active)
+    const message = system?.notice ||
+      (active?.has('rewind') ? `Rebobinando · ${Math.ceil(system.seconds || 0)} s` :
+        system?.orbit === 'apex' ? 'Órbita · Ative outra vez para mergulhar' :
+        system?.orbit === 'rise' ? 'Em ascensão' :
+        system?.orbit === 'dive' ? 'Em mergulho' :
+        system?.portals === 1 ? 'Marque o segundo portal' :
+        system?.portals === 2 ? 'Atravesse um portal para viajar' :
+        active?.has('flight') || state.flight
+          ? mode==='touch'?'Pulo ↑  Mergulho ↓':mode==='controller'?'A ↑  B ↓':'Espaço ↑  Q ↓'
+          : active?.has('rush') || state.rush ? 'Tempo ×0,025' : '')
+    if(status.textContent!==message)status.textContent=message
+  }
 
   // Each switch shows its state: the word under its name, its mark, and
   // for one that is on or off, its pressed state (menu.js).
@@ -191,15 +210,9 @@ export function overlay(on, state, invoke, canPulse=false) {
     e.preventDefault()
     invoke('togglePause',e)
   })
-  function powerLabels() {
-    for(const name of ['flight','rush'])get('[data-do="'+name+'"]').setAttribute('aria-pressed',String(!!state[name]))
-    get('.powers small').textContent=state.flight
-      ? mode==='touch'?'Jump ↑  Dive ↓':mode==='controller'?'A ↑  B ↓':'Space ↑  Q ↓'
-      : state.rush?'Time ×0.025':''
-  }
   function update() {
-    get('.play').hidden = state.hide || state.paused
-    powerLabels()
+    get('.powers').hidden = get('.play').hidden = state.hide || state.paused
+    if (state.hide || state.paused) wheel.close(false)
     if (summit !== state.summit) {
       summit = state.summit
       if (summit && !shown && !state.hide && !state.paused) {
@@ -250,7 +263,7 @@ export function overlay(on, state, invoke, canPulse=false) {
       if (mode === 'touch' && pad.querySelector('.down,.moving')) return
       root.classList.replace(mode,device)
       mode = device
-      powerLabels()
+      powers(lastPowers)
       arrange()
       if (mode === 'controller' && !state.paused && !state.hide) {
         cue.hidden = false
@@ -312,11 +325,12 @@ export function overlay(on, state, invoke, canPulse=false) {
   }
   function dispose() {
     clearTimeout(fade)
+    wheel.close(false)
     if (menu.open) menu.close()
     root.remove()
   }
   update()
-  return {pad, update, fullscreen, activity, stick, aim, press, navigate, unplug, dispose, view, offer, openPanel, back,
+  return {pad, update, fullscreen, activity, stick, aim, press, navigate, unplug, dispose, view, offer, openPanel, back, wheel, powers,
     raceCard, set raceKeys(fn){raceKeys=fn}, set rumbles(fn){rumbles=fn; arrange()},
     get device(){return mode==='controller'?'gamepad':mode==='touch'?'touch':'keyboard'}}
 }

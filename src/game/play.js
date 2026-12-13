@@ -3,6 +3,7 @@ import {onSigns} from '../player/signs.js'
 import {createMotor} from './motor.js'
 import {createLens} from './camera.js'
 import {createFiber} from './fiber.js'
+import {constellation} from './constellation.js'
 import {createRoutes} from './routes.js'
 import {canyon} from '../render/canyon.js'
 
@@ -25,6 +26,7 @@ export function play(ctx,asset,first){
   ctx.action=motor.action
   const lens=createLens(camera,motor,ctx)
   const fiber=createFiber(ctx)
+  const powers=constellation(ctx,motor,lens,fiber)
   const routes=createRoutes(ctx)
   const shade=canyon(ctx.towers??ctx.shapes,ctx.canyon)
   const standoff=onSigns(ctx)
@@ -65,7 +67,9 @@ export function play(ctx,asset,first){
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,0))
     lens.reset(view)
     fiber.reset()
+    powers.reset()
     animate(true)
+    powers.record(cityTime)
   }
 
   function step(input,look){
@@ -73,16 +77,31 @@ export function play(ctx,asset,first){
     t=origin+(++frame)*beat
     lens.look(look)
     if(look?.locked)input.locked=true
-    const powers=(input.flight||input.rush)&&!routes.finished
-    if(powers&&!routes.roaming)routes.roam()
-    if(powers)ctx.flourish?.('burst',motor.position,.45)
+    if(routes.finished)input={...input,rush:false,flight:false,power:null}
+    if(input.power||input.flight||input.rush){
+      if(!routes.roaming)routes.roam()
+      ctx.flourish?.('burst',motor.position,.45)
+    }
+    const reverse=powers.before(input,beat,t)
+    if(reverse){
+      cityTime=reverse.time
+      cityDelta=0
+      ctx.playerTime=t
+      u.focus.value=lens.focus
+      u.vision.value=lens.flight
+      routes.step(t,beat,motor,input)
+      powers.display(beat,true)
+      return
+    }
     const rush=routes.roaming && (!!motor.action.rush !== !!input.rush)
     rate+=((rush ? .025 : 1)-rate)*(1-Math.exp(-beat*15))
     if(Math.abs(rate-1)<.00001)rate=1
     cityTime=routes.roaming?cityTime+beat*rate:t
     cityDelta+=beat*rate
     ctx.playerTime=t
-    motor.step(cityTime,beat,routes.finished?{...input,rush:false,flight:false}:input,lens.yaw,lens.pitch,rate)
+    if(input.power==='energy'&&powers.active.has('energy')&&!motor.action.flight)input={...input,flight:true}
+    motor.step(cityTime,beat,input,lens.yaw,lens.pitch,rate)
+    powers.after(cityTime,beat)
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
     // Climbing the face of an awning can carry the body well away
@@ -92,6 +111,8 @@ export function play(ctx,asset,first){
     routes.step(t,beat,motor,input)
     twilight+=Math.min(beat,Math.max(-beat,+state.night-twilight))
     animate()
+    powers.record(cityTime)
+    powers.display(beat,false)
   }
 
   function listen(){
@@ -112,6 +133,7 @@ export function play(ctx,asset,first){
     routes.draw(camera,{paused:state.paused,hide})
     ctx.playerTime=t
     ctx.powerDelta=rate<1?dt:null
+    powers.preview()
     ctx.render(cityTime,rate<1?cityDelta:dt,motor.position,actor)
     cityDelta=0
     routes.painted(dt,ctx.canvas)
@@ -138,14 +160,16 @@ export function play(ctx,asset,first){
     scene.remove(actor.root)
     scene.add(next.root)
     actor=ctx.actor=next
+    powers.change(next)
     playing=id
     // The offline capture build measures whoever plays.
     if(typeof __CAPTURE__!=='undefined'&&__CAPTURE__)globalThis.rook=next
     animate(true)
+    powers.record(cityTime)
     return next
   }
 
   reset()
-  return {lens,get actor(){return actor},get playing(){return playing},swap,motor,step,render,reset,summit,state,listen,race:routes,web:fiber.dye,
+  return {lens,powers,get actor(){return actor},get playing(){return playing},swap,motor,step,render,reset,summit,state,listen,race:routes,web:fiber.dye,
     get t(){return t},get challengeOn(){return routes.active},get finished(){return routes.finished}}
 }
