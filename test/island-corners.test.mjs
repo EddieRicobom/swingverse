@@ -1,4 +1,3 @@
-import {fileURLToPath} from 'node:url'
 // The walk-up districts' avenue corners, built a band taller.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -44,8 +43,8 @@ test('the raised corners are low buildings in the walk-up districts, a band tall
 
 test('the corners are what the tool makes from the island\'s data', () => {
   const out = join(tmpdir(),`corners-${process.pid}.js`)
-  execFileSync(process.execPath,[fileURLToPath(new URL('../tools/island/corners.mjs',import.meta.url)),'--out',out])
-  assert.equal(readFileSync(out,'utf8'),readFileSync(new URL('../src/island/corners-data.js',import.meta.url),'utf8').replaceAll('\r\n','\n'))
+  execFileSync(process.execPath,[new URL('../tools/island/corners.mjs',import.meta.url).pathname,'--out',out])
+  assert.equal(readFileSync(out,'utf8'),readFileSync(new URL('../src/island/corners-data.js',import.meta.url),'utf8'))
 })
 
 test('kiosks and sheds are held to about twice their lot\'s width', () => {

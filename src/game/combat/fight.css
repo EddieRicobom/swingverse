@@ -1,7 +1,0 @@
-.eddie-fight {
-  position:fixed; top:16%; right:2%; z-index:3;
-  padding:6px 14px; border-bottom:3px solid; border-radius:5px;
-  color:white; background:#151127db; text-align:center; white-space:pre-line;
-  font:600 clamp(11px,1.5vw,16px)/1.45 Barlow,sans-serif;
-  pointer-events:none; width:max-content; max-width:min(38vw,260px);
-}

@@ -59,7 +59,7 @@ export async function load(progress=()=>{},low=false,targets={}){
     })
   })
 
-  const [asset,sky,...others]=await Promise.all([descriptor && model(descriptor,file.slice(offset),low),...maps])
+  const [asset,sky,...others]=await Promise.all([model(descriptor,file.slice(offset),low),...maps])
   const art=Object.fromEntries(others.map(map=>[map.name,map]))
   progress(1)
   perf.span('scene decode',fetched)

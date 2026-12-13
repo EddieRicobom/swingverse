@@ -9,7 +9,6 @@ export const people = [
   {id:'tam', picture:new URL('../../../art/people/tam.webp',import.meta.url).href, name:'Tam', outfit:'tide', look:()=>import('./tam.js').then(m=>m.look)},
   {id:'nia', picture:new URL('../../../art/people/nia.webp',import.meta.url).href, name:'Nia', outfit:'chalk', look:()=>import('./nia.js').then(m=>m.look)},
   {id:'kai', picture:new URL('../../../art/people/kai.webp',import.meta.url).href, name:'Kai', outfit:'moss', look:()=>import('./kai.js').then(m=>m.look)},
-  {id:'eddie', picture:new URL('../../../art/people/eddie.webp',import.meta.url).href, name:'Eddie', outfit:'tide', look:()=>import('./eddie.js').then(m=>m.loadEddie())},
 ]
 export const rook = people[0]
 export const person = id => people.find(p => p.id === id)

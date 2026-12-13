@@ -164,7 +164,7 @@ export function createRoutes(ctx) {
     run.t = t
     run.motor = motor
     // The first move of the page's play takes the title card away.
-    if (run.hint && input && (input.combat || input.x || input.y || input.jump || input.grip || input.dive)) run.hint = false
+    if (run.hint && input && (input.x || input.y || input.jump || input.grip || input.dive)) run.hint = false
     if (run.roaming) return last.copy(p)
     if (!moved) {
       last.copy(p)

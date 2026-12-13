@@ -2,7 +2,6 @@ import { overlay } from './input/overlay.js'
 import { pointers } from './input/pointers.js'
 import { gamepad } from './input/gamepad.js'
 
-const strikes={KeyJ:'L',KeyK:'H',KeyL:'d',Digit1:'claws',Digit2:'katana',Digit3:'hammer',KeyU:'F',KeyB:'toggle'}
 const shortcuts = {
   KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
   KeyR:'reset', KeyV:'reset', KeyF:'face', KeyT:'face', KeyH:'hide'
@@ -53,7 +52,6 @@ export function controls(canvas, config) {
   state.assist = !!config.assist?.on
   state.haptics = !!config.haptics?.on
   const keys = new Set()
-  const combat=[]
   const jump = button(), grip = button(), dive = button()
   let gripWins = false
   const held = {jump, grip, dive}
@@ -94,10 +92,6 @@ export function controls(canvas, config) {
     // OS shortcuts can swallow keyup, particularly on macOS.
     if (code === 'Tab' || e.metaKey || e.altKey) return reset()
     if (e.defaultPrevented || typing) return
-    if (!state.paused && strikes[code] && !e.ctrlKey) {
-      if(!e.repeat && combat.length<6)combat.push(strikes[code])
-      return
-    }
     const command = shortcuts[code]
     if (e.ctrlKey && !code.startsWith('Control') && command) return
     if (code === 'Space' && e.target.matches?.('button')) return
@@ -118,7 +112,6 @@ export function controls(canvas, config) {
 
   function reset() {
     keys.clear()
-    combat.length=0
     grip.reset()
     jump.reset()
     dive.reset()
@@ -159,7 +152,7 @@ export function controls(canvas, config) {
     if (swing && !gripped) gripWins = true
     else if (plunge && !diving) gripWins = false
     return {
-      combat:combat.shift(), x:x/length, y:y/length,
+      x:x/length, y:y/length,
       walk:keys.has('KeyC'),
       run:keys.has('ShiftLeft') || keys.has('ShiftRight') || pointer.run || pad.run,
       jump:jump.tick(), jumpDown:jump.value && !jumped,
