@@ -189,7 +189,7 @@ function realtime(ctx,game,wardrobe){
   board.on(e=>{if(e.type==='status')sync()})
   board.probe()
   // How many are playing now. A click opens the leaderboard, as Tab does.
-  const playing=livePill({async open(){
+  const playing=__PAGES__?null:livePill({async open(){
     if(!board.available)await board.retry()
     if(board.available&&!panel.showing)actions.leaderboard()
   }})
@@ -313,7 +313,7 @@ function realtime(ctx,game,wardrobe){
     ui.sync({sound:sound.on,boundary:game.motor.action.boundary,flight:game.motor.action.flight,rush:game.motor.action.rush})
     const drawing=perf.now()
     game.render(n*beat,ui.hide)
-    playing.show(!state.paused&&!ui.hide)
+    playing?.show(!state.paused&&!ui.hide)
     switcher.show(!state.paused&&!ui.hide)
     frame.render=perf.now()-drawing
     if(n){

@@ -45,6 +45,7 @@ export function ownBest() {
 }
 
 async function call(path,body) {
+  if (typeof __PAGES__ !== 'undefined' && __PAGES__) return {status:204}
   const control = new AbortController()
   const timer = setTimeout(()=>control.abort(),15000)
   try {

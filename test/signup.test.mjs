@@ -77,7 +77,7 @@ test('a sign-up is remembered in one key, and the play ID is read but never made
 
 test('the form is built in only with SIGNUP=on, and only then is there an address to post to',()=>{
   const config=readFileSync(new URL('../vite.config.js',import.meta.url),'utf8')
-  assert.match(config,/const signup=process\.env\.SIGNUP==='on'/)
+  assert.match(config,/const signup=!pages&&process\.env\.SIGNUP==='on'&&!!process\.env\.SIGNUP_URL/)
   assert.match(config,/__SIGNUP__:signup,/)
   assert.match(config,/__SIGNUP_URL__:JSON\.stringify\(signup\?/)
   // Both places make the form only behind the flag, so a build without it leaves it out.

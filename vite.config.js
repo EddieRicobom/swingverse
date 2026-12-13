@@ -8,7 +8,7 @@ import { framed, fullGame, newTab, plainClick, tabKey, guardLink } from './src/c
 // HTML and need absolute URLs, so the page head is written for one address:
 // change `origin` in a fork.
 const site={
-  origin:'https://swingverse.app',
+  origin:'https://eddiericobom.github.io/swingverse',
   title:'swingverse',
   description:'Swing between towers through a painted city at sunset. Free in your browser: explore, or race the clock.',
   image:'share/card.jpg',
@@ -17,10 +17,10 @@ const site={
   icon:'share/icon',
   color:'#18152f',
   // The X account credited on cards. Optional.
-  handle:'@earthtojake',
+  handle:'',
   // On X the link plays the game inside the post, framed at this size (the
   // share image's shape). Set it to null for a large image card instead.
-  player:{width:1200,height:630}
+  player:null
 }
 
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -86,11 +86,11 @@ async function icons(out){
   writeFileSync(out+'/apple-touch-icon.png',await draw(180))
   for(const size of [192,512])writeFileSync(out+`/icon-${size}.png`,await draw(size))
   writeFileSync(out+'/manifest.webmanifest',JSON.stringify({
-    name:site.title,short_name:'swingverse',start_url:'/',display:'standalone',
+    name:site.title,short_name:'swingverse',start_url:'./',display:'standalone',
     background_color:site.color,theme_color:site.color,
     icons:[
-      {src:'/icon-192.png',sizes:'192x192',type:'image/png'},
-      {src:'/icon-512.png',sizes:'512x512',type:'image/png'}
+      {src:'./icon-192.png',sizes:'192x192',type:'image/png'},
+      {src:'./icon-512.png',sizes:'512x512',type:'image/png'}
     ]
   },null,2)+'\n')
 }
@@ -179,16 +179,16 @@ function bootstrap(html,version){
   }
   if(!(${framed})())start()
   else{
-    document.body.insertAdjacentHTML('afterbegin',${JSON.stringify(fullGame(site.origin))})
+    document.body.insertAdjacentHTML('afterbegin',${JSON.stringify(fullGame(site.origin+'/'))})
     const guard=${guardLink}
-    guard(document.getElementById('open-full'),${JSON.stringify(newTab(site.origin))},${plainClick},${tabKey})
+    guard(document.getElementById('open-full'),${JSON.stringify(newTab(site.origin+'/'))},${plainClick},${tabKey})
     const poster=document.createElement('button')
     poster.type='button'
     poster.id='poster'
     poster.innerHTML='<span>Tap to play</span>'
     poster.onclick=()=>{
       // A frame without its own origin cannot load the scene: play in a tab.
-      if(self.origin==='null')return void open('/','_blank','noopener')
+      if(self.origin==='null')return void open(${JSON.stringify(site.origin+'/')},'_blank','noopener')
       poster.remove()
       start()
     }
@@ -202,6 +202,7 @@ function bootstrap(html,version){
 // Each build mode writes its own directory under out/, so tests and
 // captures never overwrite the build you are playing or deploying.
 const outputs={
+  pages:'pages',
   production:'build',
   test:'test',
   capture:'capture',
@@ -214,7 +215,8 @@ export default defineConfig(({command,mode})=>{
   const target=outputs[mode]
   // The capture build adds a deterministic ?proof clock for replays and tests.
   const capture=target==='capture'
-  const signup=process.env.SIGNUP==='on'
+  const pages=target==='pages'
+  const signup=!pages&&process.env.SIGNUP==='on'&&!!process.env.SIGNUP_URL
   if(!existsSync('out/pack.bin'))throw Error('Run npm run pack to prepare the scene.')
   if(['rooftops','crossings'].some(name=>!existsSync('out/sound/'+name+'.mp3'))){
     throw Error('Run npm run sound to prepare the audio.')
@@ -240,7 +242,7 @@ export default defineConfig(({command,mode})=>{
     envDir:false,
     publicDir:false,
     define:{
-      __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__EDGE__:!capture,
+      __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__PAGES__:pages,__EDGE__:!capture&&!pages,
       // Where the game lives and what it is called, for the race's share card.
       __SITE__:JSON.stringify({origin:site.origin,title:site.title}),
       // Origin allowed to report play counts, e.g. https://example.com. Empty disables it.
@@ -249,7 +251,7 @@ export default defineConfig(({command,mode})=>{
       // is built in only with SIGNUP=on, posting to SIGNUP_URL. Without it the
       // form and its words are left out of the build.
       __SIGNUP__:signup,
-      __SIGNUP_URL__:JSON.stringify(signup?process.env.SIGNUP_URL||'https://api.earthtojake.com/subscribe':'')
+      __SIGNUP_URL__:JSON.stringify(signup?process.env.SIGNUP_URL:'')
     },
     // The people's portraits stay files, fetched when the Character panel shows them.
     build:{target:'es2022',outDir:'out/'+target,chunkSizeWarningLimit:6000,

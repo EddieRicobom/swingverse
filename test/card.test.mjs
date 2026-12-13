@@ -24,7 +24,9 @@ test('the link opens the main page in a new tab',()=>{
   assert.equal(attribute('aria-label'),'Open full game')
   assert.match(html,/<span class="label">Open full game<\/span>/)
   assert.doesNotMatch(html,/<script|on\w+=/)
-  // An origin with a trailing slash or a path still leads to the main page.
+  // Keep a project directory when the game is hosted below the domain root.
+  const project='https://swing.example/swingverse/'
+  for(const html of [fullGame(project),newTab(project)])assert(html.includes('href="'+project+'"'))
   assert.match(fullGame('https://swing.example/x'),/ href="https:\/\/swing\.example\/"/)
   assert.match(fullGame('https://a.example/?"<'),/ href="https:\/\/a\.example\/"/)
 })

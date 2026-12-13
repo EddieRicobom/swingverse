@@ -1,14 +1,14 @@
 # swingverse
 
-**[Play it in your browser: swingverse.app](https://swingverse.app/)**
+**[Play Swingverse in your browser](https://eddiericobom.github.io/swingverse/)**
 
 An open-world, third-person rope-swinging game in a painterly Brooklyn at dusk. Swing between towers, dive down avenues, climb walls, ride the trains, ferries and aerial tram, and race the clock from the summit through checkpoints of light, round the city and across the bridge. The whole city is built in code and painted by custom shaders in Three.js.
 
-[![Leaping off a Brooklyn rooftop at sunset](docs/screenshot.jpg)](https://swingverse.app/)
+[![Leaping off a Brooklyn rooftop at sunset](docs/screenshot.jpg)](https://eddiericobom.github.io/swingverse/)
 
-[![Swinging through the city](docs/preview.webp)](https://swingverse.app/)
+[![Swinging through the city](docs/preview.webp)](https://eddiericobom.github.io/swingverse/)
 
-[Watch the 30-second trailer](https://x.com/earthtojake/status/2131870709098107222)
+[Source on GitHub](https://github.com/EddieRicobom/swingverse). Based on Swingverse by @earthtojake.
 
 ## Controls
 
@@ -144,7 +144,7 @@ To use your own domain, uncomment `routes` in `wrangler.jsonc` and set `origin` 
 
 To move the game to a new address, serve it at both (add the new one to `routes`) and set `HOME` in `vars` to the new origin, e.g. `"vars": {"HOME": "https://new.example.com"}`. Pages and files asked for at any other address then answer `301` to the same path and query at `HOME`, while play counts, load counts and race requests are still answered where they arrive, so games opened before the move finish their sessions. Build with `PLAY_ORIGIN` set to the new origin.
 
-Built with `SIGNUP=on`, the game shows a **Get Updates** form in the pause menu and on the results card, which sends the email address, where in the game it was entered and the anonymous play ID to api.earthtojake.com, to send news about new things the author makes.
+Built outside GitHub Pages with `SIGNUP=on` and `SIGNUP_URL` configured, the game shows a **Get Updates** form in the pause menu and on the results card, which sends the email address, where in the game it was entered and the anonymous play ID to that endpoint, to send news about new things the author makes.
 
 ### Play counts
 

@@ -346,8 +346,7 @@ async function checkShare(){
       return tags
     }
     const tags=await metas('/')
-    const origin=new URL(tags['og:url']).origin
-    assert.match(origin,/^https:\/\/[^/]+$/,'Share origin '+origin)
+    const origin='https://eddiericobom.github.io/swingverse'
     for(const key of ['description','og:title','og:description','og:type','og:image:alt','twitter:title',
       'twitter:description','twitter:image:alt'])assert(tags[key],key)
     assert.equal(tags['og:title'],'swingverse')
@@ -358,10 +357,9 @@ async function checkShare(){
     assert.equal(tags['og:url'],origin+'/')
     for(const key of ['og:image','twitter:image'])assert.match(tags[key],new RegExp('^'+origin+'/share\\.jpg(\\?v=\\w+)?$'),key)
     assert.equal(tags['twitter:creator'],tags['twitter:site'])
-    assert.equal(tags['twitter:card'],'player')
-    assert.match(tags['twitter:site'],/^@\w+$/,'X requires twitter:site on a player card')
-    assert.equal(tags['twitter:player'],origin+'/')
-    assert.deepEqual([tags['twitter:player:width'],tags['twitter:player:height']],['1200','630'])
+    assert.equal(tags['twitter:card'],'summary_large_image')
+    assert.equal(tags['twitter:site'],undefined)
+    assert.equal(tags['twitter:player'],undefined)
     // The image the tags name is served here, at its real size.
     const image=await page.request.get(new URL('/share.jpg',root).href)
     assert.equal(image.headers()['content-type'],'image/jpeg')
@@ -474,8 +472,8 @@ async function visit(touch){
     // The only links: the author's line in the pause menu and the race card,
     // with the game's source beside it.
     assert.deepEqual(await page.locator('.credit a').evaluateAll(links=>links.map(a=>[a.href,a.target,a.rel,a.textContent])),
-      [0,1].flatMap(()=>[['https://x.com/earthtojake','_blank','noopener','Made by @earthtojake'],
-        ['https://github.com/earthtojake/swingverse','_blank','noopener','Code on GitHub']]))
+      [0,1].flatMap(()=>[['https://eddiericobom.github.io/swingverse/','_blank','noopener','Play Swingverse'],
+        ['https://github.com/EddieRicobom/swingverse','_blank','noopener','Code on GitHub']]))
     assert.doesNotMatch(await page.locator('body').innerText(),/\bundefined\b|\bNaN\b/)
     await page.locator('.ink-controls.'+(touch?'touch':'keys')).waitFor()
     const script=assets.find(p=>p.endsWith('.js')&&front.includes(p))
