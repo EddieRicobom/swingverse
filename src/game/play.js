@@ -31,6 +31,8 @@ export function play(ctx,asset,first){
   const state={paused:false,paint:true,night:false,summit:false}
   let frame=0,t=0,twilight=0,origin=0
 
+  // Keep player motion and camera response at full rate while the city slows.
+  let cityTime=0,cityDelta=0,rate=1
   function animate(first=false){
     const p=motor.position
     const wind=.50+Math.sin(t*.97+.052*p.x)*.13+Math.cos(t*1.59+.037*p.z)*.09
@@ -45,13 +47,15 @@ export function play(ctx,asset,first){
     actor.root.rotation.y=motor.yaw
     actor.update(t,first?0:beat,motor.runSpeed,first,motor.action)
     if(!first&&Math.abs(p.y)<3.1&&actor.feet.contact)
-      ctx.footfall?.(actor.feet,Math.min(1.,.3+motor.runSpeed*.113),t)
+      ctx.footfall?.(actor.feet,Math.min(1.,.3+motor.runSpeed*.113),cityTime)
     fiber.step(t,first?0:beat,motor,actor,camera)
   }
 
   function reset({position,heading,view,start=0,scoreTime=start}={}){
     state.summit=false
-    t=origin=start
+    t=origin=cityTime=ctx.playerTime=start
+    cityDelta=0
+    rate=1
     ctx.scoreOffset=scoreTime-start
     ctx.cut?.()
     frame=0
@@ -69,7 +73,16 @@ export function play(ctx,asset,first){
     t=origin+(++frame)*beat
     lens.look(look)
     if(look?.locked)input.locked=true
-    motor.step(t,beat,input,lens.yaw,lens.pitch)
+    const powers=(input.flight||input.rush)&&!routes.finished
+    if(powers&&!routes.roaming)routes.roam()
+    if(powers)ctx.flourish?.('burst',motor.position,.45)
+    const rush=routes.roaming && (!!motor.action.rush !== !!input.rush)
+    rate+=((rush ? .025 : 1)-rate)*(1-Math.exp(-beat*15))
+    if(Math.abs(rate-1)<.00001)rate=1
+    cityTime=routes.roaming?cityTime+beat*rate:t
+    cityDelta+=beat*rate
+    ctx.playerTime=t
+    motor.step(cityTime,beat,routes.finished?{...input,rush:false,flight:false}:input,lens.yaw,lens.pitch,rate)
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
     // Climbing the face of an awning can carry the body well away
@@ -97,7 +110,10 @@ export function play(ctx,asset,first){
   function render(dt,hide=false){
     u.paint.value=+state.paint
     routes.draw(camera,{paused:state.paused,hide})
-    ctx.render(t,dt,motor.position,actor)
+    ctx.playerTime=t
+    ctx.powerDelta=rate<1?dt:null
+    ctx.render(cityTime,rate<1?cityDelta:dt,motor.position,actor)
+    cityDelta=0
     routes.painted(dt,ctx.canvas)
   }
 

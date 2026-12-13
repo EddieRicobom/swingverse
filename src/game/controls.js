@@ -3,7 +3,7 @@ import { pointers } from './input/pointers.js'
 import { gamepad } from './input/gamepad.js'
 
 const shortcuts = {
-  KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
+  KeyG:'flight', KeyX:'rush', KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
   KeyR:'reset', KeyV:'reset', KeyF:'face', KeyT:'face', KeyH:'hide'
 }
 const actions = {
@@ -45,13 +45,14 @@ export function controls(canvas, config) {
   }
   // `assist` and `haptics` are a touch screen's two settings: the view that
   // looks after itself, and the pulse under a pressed button.
-  const state = { paused:false, sound:false, night:false, hide:false, boundary:false, summit:false,
+  const state = { flight:false, rush:false, paused:false, sound:false, night:false, hide:false, boundary:false, summit:false,
     board:false, quality:'auto', assist:false, haptics:false }
   // The saved settings, so the first frame does not announce them.
   state.sound = !!config.sound?.on
   state.assist = !!config.assist?.on
   state.haptics = !!config.haptics?.on
   const keys = new Set()
+  const toggles = {flight:false,rush:false}
   const jump = button(), grip = button(), dive = button()
   let gripWins = false
   const held = {jump, grip, dive}
@@ -62,6 +63,11 @@ export function controls(canvas, config) {
   ui.rumbles = pad.haptic
 
   function invoke(action, event) {
+    if (Object.hasOwn(toggles,action)) {
+      if (!state.paused) toggles[action] = !toggles[action]
+      event?.target?.closest?.('button')?.blur()
+      return
+    }
     if (action === 'hide') return sync({hide:!state.hide})
     if (action === 'fullscreen') return ui.fullscreen()
     // Escape, B or Resume from a panel the menu opened goes back to the menu.
@@ -112,6 +118,7 @@ export function controls(canvas, config) {
 
   function reset() {
     keys.clear()
+    toggles.flight = toggles.rush = false
     grip.reset()
     jump.reset()
     dive.reset()
@@ -151,7 +158,10 @@ export function controls(canvas, config) {
     // dive. Honour the new press before the previous finger lifts.
     if (swing && !gripped) gripWins = true
     else if (plunge && !diving) gripWins = false
+    const {flight,rush} = toggles
+    toggles.flight = toggles.rush = false
     return {
+      flight,rush,
       x:x/length, y:y/length,
       walk:keys.has('KeyC'),
       run:keys.has('ShiftLeft') || keys.has('ShiftRight') || pointer.run || pad.run,

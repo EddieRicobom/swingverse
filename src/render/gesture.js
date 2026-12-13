@@ -23,15 +23,19 @@ export function gesture(ctx,hdr,quad){
   const exposure=new T.ShaderMaterial({vertexShader:quad,fragmentShader:collect,depthTest:false,depthWrite:false,
     uniforms:{now:prop(hdr.texture),old:prop(null),valid:prop(false)}})
   const uniforms={
+    powers:prop(new T.Vector4(0,0,0,1)),centerPower:prop(new T.Vector2()),
     orbit:prop(0),impression:prop(null),previous:prop(new T.Matrix4()),speed:prop(new T.Vector4()),inkLoad:prop(0),
     slip:prop(new T.Vector4()),echo:prop(new T.Vector4()),footprints:prop([new T.Vector4(),new T.Vector4()])}
   const cameraLast=new T.Matrix4(),pos=new T.Vector3(),filmPos=new T.Vector3()
   const previousView=new T.Quaternion()
-  let lastTurn=0
+  let lastTurn=0,charge=-10,enabled=false
   const last=[0,1].map(()=>new T.Vector3())
   let active=0,bucket=-1,prev=-1,wet=0,history=0,ever=0
   function cut(){
     prev=bucket=-1
+    enabled=false
+    charge=-10
+    uniforms.powers.value.set(0,0,0,1)
     history=0
     for(const f of uniforms.footprints.value)f.set(0,0,-100,0)
   }
@@ -48,7 +52,7 @@ export function gesture(ctx,hdr,quad){
   ctx.footfall=foot
   ctx.cut=cut
   function draw(plane,frame){
-    const a=ctx.action, t=u.time.value
+    const a=ctx.action, t=ctx.playerTime??u.time.value
     const dt=t-prev, run=dt>.0001&&dt<.132&&prev>=0
     const speed=uniforms.speed.value
     const slip=uniforms.slip.value
@@ -64,7 +68,21 @@ export function gesture(ctx,hdr,quad){
     const air=a&&(a.mode==='air'||a.mode==='jump'||a.mode==='swing')
     const onImpact=a?.mode==='land'&&a.impact>9
     const v=a?.velocity.length()??0
-    const stride=air?smoothstep(v,5,35):0
+    const power=uniforms.powers.value
+    const strength=a?.rush ? smoothstep(v,6,62) : a?.flight ? .62*smoothstep(v,7,52) : 0
+    const blend=1-Math.exp(-Math.max(0,dt)*9)
+    if((a?.rush||a?.flight)&&(!enabled||power.x<.01&&a.rush))charge=t
+    enabled=!!(a?.rush||a?.flight)
+    power.x+=((a?.rush?1:0)-power.x)*blend
+    power.y+=(strength-power.y)*blend
+    power.z=t
+    power.w=clamp((t-charge)/.63,0,1)
+    if(p&&enabled){
+      filmPos.copy(p);filmPos.y+=1
+      filmPos.addScaledVector(a.velocity,.055).project(camera)
+      uniforms.centerPower.value.set(clamp(filmPos.x*.5+.5,.28,.72),clamp(filmPos.y*.5+.5,.29,.71))
+    }
+    const stride=air||a?.rush?smoothstep(v,5,35):0
     const previous=uniforms.inkLoad.value
     const dry=run?Math.exp(-dt*(stride>previous?8:4.7)):0
     uniforms.inkLoad.value=stride+(previous-stride)*dry
@@ -90,7 +108,7 @@ export function gesture(ctx,hdr,quad){
       history=0
       return
     }
-    if(air||onImpact)ever=t
+    if(air||onImpact||a.rush)ever=t
     if(t-ever>.25&&!air&&!onImpact){history=0;return}
     const n=Math.floor(t*20+.0001)
     pos.copy(p);pos.y+=1.
@@ -112,7 +130,7 @@ export function gesture(ctx,hdr,quad){
         if(i===0)slip.set(dx,dy,filmPos.x*.5+.5,filmPos.y*.5+.5)
         else echoes.set(dx,dy,1,0)
       }
-      echoes.w=smoothstep(u.focus.value,2.3,5.)*(.073*stride*stride+.808*weight)
+      echoes.w=smoothstep(u.focus.value,2.3,5.)*(.073*stride*stride+.808*weight+.67*power.x*power.y)
     }
     if(n===bucket&&history)return
     exposure.uniforms.valid.value=history>0

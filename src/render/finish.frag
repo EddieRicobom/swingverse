@@ -55,6 +55,65 @@ float hash(vec2 p){
   q+=dot(q,q.yzx + 33.33);
   return fract((q.x+q.y)*q.z);
 }
+// A colour separation travelling out from the runner. The warm figure and
+// the highlights of the trails retain their own ink as the streets cool.
+uniform vec4 powers;
+uniform vec2 centerPower;
+vec3 superprint(vec3 col,vec2 uv,float dots,float grain){
+  float slow=powers.x,drive=powers.y,age=powers.w;
+  if(max(slow,drive)<.003&&age>=1.)return col;
+  vec2 ratio=vec2(stepSize.y/stepSize.x,1.);
+  vec2 delta=(uv-centerPower)*ratio;
+  float radius=length(delta);
+  vec2 axis=delta/max(.0001,radius);
+  float border=1.-smoothstep(.015,.28,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+  float open=1.-actorMask;
+  float light=gray(col);
+  float wave=1.32*(1.-pow(1.-age,2.));
+  float front=radius-wave+.013*(grain-.5);
+  float through=1.-smoothstep(-.052,.05,front);
+  float cold=slow*open*mix(through,1.,smoothstep(.55,.83,age));
+  vec3 deep=vec3(.055,.035,.17),mid=vec3(.18,.31,.63);
+  vec3 ice=vec3(.48,.95,1.09),paper=vec3(1.38,1.29,.94);
+  vec3 palette=mix(deep,mid,smoothstep(.09,.47,light));
+  palette=mix(palette,ice,smoothstep(.41,.79,light));
+  palette=mix(palette,paper,smoothstep(.78,1.02,light));
+  palette+=dots*.115*smoothstep(.21,.42,light)*(1.-smoothstep(.6,.8,light));
+  float luminous=smoothstep(.71,1.,max(col.r,max(col.b,col.g)));
+  col=mix(col,palette,cold*(.87-.58*luminous));
+  vec3 accent=mix(vec3(.28,1.12,1.43),vec3(1.52,.35,.09),slow);
+  if(age<1.){
+    float distanceToFront=abs(front);
+    float ring=1.-smoothstep(.002,.009,distanceToFront);
+    float offset=1.-smoothstep(.003,.012,abs(front+.024));
+    float fringe=1.-smoothstep(.0,.065,distanceToFront);
+    col=mix(col,accent,open*offset*(1.-age));
+    col+=(paper*ring+accent*.48*fringe*(.58+dots))*open*(1.-age);
+  }
+  if(drive>.01&&radius>.14){
+    // Uneven wedges drawn in families of three, with a dark keyline and
+    // a broken edge. Slide the lengths instead of flashing a new noise field.
+    float bearing=atan(delta.y,delta.x)*18.46197;
+    float index=floor(bearing);
+    float seed=hash(vec2(index,7.));
+    float tooth=hash(vec2(index,29.));
+    float travel=fract(powers.z*(1.2+seed*1.75)+tooth);
+    float start=.19+travel*.56+tooth*.16;
+    float u=(radius-start)/(.22+.57*seed);
+    float width=smoothstep(.0,.67,u)*(1.-smoothstep(.72,1.,u));
+    float d=abs(fract(bearing)-.5+.19*(tooth-.5)+.025*grain);
+    float w=width*(.045+.29*pow(tooth,5.));
+    float edge=(1.-smoothstep(w,w+.044,d))*smoothstep(.01,.17,width);
+    float spine=(1.-smoothstep(.01,.074,abs(d-.27)))*width;
+    vec3 pigment=seed>.78?accent:seed>.37?paper:deep;
+    float force=drive*open*(.32+.68*border)*smoothstep(.14,.36,radius);
+    col=mix(col,deep,force*.58*edge);
+    col=mix(col,pigment,force*(edge*.94+spine*.5)*(.81+.19*grain));
+    col+=force*accent*.085*(.4+dots+seed);
+  }
+  return col;
+}
+
 /* water */
 /* gesture */
 /* contact */
@@ -270,6 +329,7 @@ void main(){
     work*=1.-figure*pen*(1.-orange*.69)*vec3(.26,.3,.32);
     work+=figure*orange*vec3(.064,.012,.0);
   }
+  work=superprint(work,p,dots,grain);
   work=edgeActor(work,p,z);
   work=impressionInk(work,p,q,dots,grain);
   if(extra.x>.001)work=flourishes(work,p,grain);

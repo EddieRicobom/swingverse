@@ -1,5 +1,5 @@
 // Bits follow the browser's standard gamepad button order.
-const A=1, B=2, LB=1<<4, RB=1<<5, LT=1<<6, RT=1<<7, VIEW=1<<8, MENU=1<<9, RS=1<<11
+const A=1, B=2, X=4, Y=8, LB=1<<4, RB=1<<5, LT=1<<6, RT=1<<7, VIEW=1<<8, MENU=1<<9, RS=1<<11
 const UP=1<<12, DOWN=1<<13, LEFT=1<<14, RIGHT=1<<15
 
 // There is no polling until the browser reports a recognised standard pad.
@@ -105,6 +105,8 @@ export function gamepad(on, state, held, ui, invoke) {
       return
     }
     // A click of the right stick faces the race's sphere.
+    if (down & Y) invoke('flight')
+    if (down & X) invoke('rush')
     if (down & RS) invoke('face')
     pad.x = x*move
     pad.y = -y*move

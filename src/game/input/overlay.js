@@ -11,6 +11,11 @@ const touch = (role, label) => `
 function markup(options) {
   return `
     <div class="play">
+      <div class="powers" role="group" aria-label="Free roam powers">
+        <button type="button" data-do="flight" aria-keyshortcuts="G" title="Fly · Space to climb, Q to descend"><kbd>G</kbd><i class="gamepad">Y</i>Fly</button>
+        <button type="button" data-do="rush" aria-keyshortcuts="X" title="Super speed · Slow the city"><kbd>X</kbd><i class="gamepad">X</i>Rush</button>
+        <small></small>
+      </div>
       <div class="cue">
         <div class="keys">
           <span>${key('WASD')} Move</span>
@@ -186,8 +191,15 @@ export function overlay(on, state, invoke, canPulse=false) {
     e.preventDefault()
     invoke('togglePause',e)
   })
+  function powerLabels() {
+    for(const name of ['flight','rush'])get('[data-do="'+name+'"]').setAttribute('aria-pressed',String(!!state[name]))
+    get('.powers small').textContent=state.flight
+      ? mode==='touch'?'Jump ↑  Dive ↓':mode==='controller'?'A ↑  B ↓':'Space ↑  Q ↓'
+      : state.rush?'Time ×0.025':''
+  }
   function update() {
     get('.play').hidden = state.hide || state.paused
+    powerLabels()
     if (summit !== state.summit) {
       summit = state.summit
       if (summit && !shown && !state.hide && !state.paused) {
@@ -238,6 +250,7 @@ export function overlay(on, state, invoke, canPulse=false) {
       if (mode === 'touch' && pad.querySelector('.down,.moving')) return
       root.classList.replace(mode,device)
       mode = device
+      powerLabels()
       arrange()
       if (mode === 'controller' && !state.paused && !state.hide) {
         cue.hidden = false

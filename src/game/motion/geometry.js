@@ -302,7 +302,7 @@ export function geometry(ctx,initialPosition) {
   let links = new Int32Array(0), low = Infinity, high = -Infinity
 
   let player, reach = 0, lift = 0, frame = 0
-  function update(t,p,dt) {
+  function update(t,p,dt,rate=1) {
     player = p
     if (!ctx.movers) return
     oversized.length = 0
@@ -329,7 +329,13 @@ export function geometry(ctx,initialPosition) {
         s.vx = (s.x-x)/dt
         s.vy = (s.y-y)/dt
         s.vz = (s.z-z)/dt
-      } else prepare(s,raw,fixed.length+slot,true)
+      } else {
+        prepare(s,raw,fixed.length+slot,true)
+        s.vx*=rate
+        s.vy*=rate
+        s.vz*=rate
+        s.omega*=rate
+      }
       if (s.tag === 'tram') s.frame = frame
       moving[i] = s
       reach = Math.max(reach,Math.abs(s.vx),Math.abs(s.vz))

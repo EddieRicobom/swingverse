@@ -122,6 +122,29 @@ export function acrobat({rig,root,uniforms}) {
     const axis=chest.clone().multiply(pitch(-lift)).multiply(roll(side*open)).multiply(yaw(-side*cross))
     elbow(side,axis,bend,grip,twist,wrist)
   }
+  // Lead with one hand at speed. Bank the whole silhouette into a turn,
+  // trailing the knees, with the chin lifted to keep looking ahead.
+  function soar(t,v) {
+    const travel=Math.hypot(v.x,v.z)
+    const stretch=smooth(1,27,travel), boost=smooth(32,85,travel)
+    const slope=Math.atan2(v.y,Math.max(14,travel))/D
+    const float=sin(t*2.9)
+    const lean=stretch*(72+9*boost-.78*slope)
+    const tilt=-bank*(12+19*stretch)
+    const frame=roll(tilt).multiply(pitch(lean))
+    pelvis.set(0,.99+.052*float*(1-stretch),-.07*stretch)
+    spine(frame,frame.clone().multiply(pitch(-6*stretch)),
+      roll(tilt*.53).multiply(pitch(lean*.31-.23*slope)))
+    leg(1,frame,24-30*stretch,8,4,38-31*stretch,24)
+    leg(-1,frame,-6,7,6,14+9*float,25)
+    arm(1,-12+184*stretch,32-24*stretch,5,23-17*stretch,.94,12,-6)
+    arm(-1,-18-15*stretch,36-16*stretch+bank*12,7,26-13*stretch,.72,8,0)
+    aimX=bank*.55
+    aimY=.18
+    furrow=-.6*stretch
+    drag=-.7*stretch
+    jolt=0
+  }
   function pull(side,anchor,bend) {
     const {upper,fore}=arms[side]
     const start=clavicle(side,29-.156*bend,13)
@@ -1431,7 +1454,10 @@ export function acrobat({rig,root,uniforms}) {
       recover=min(recover,elapsed+.91*eta+.4*dt)
     }
     freefall=descentPose.step(t,dt,reset,action,v,bank)
-    if(mode==='swim') {
+    if(action.flight){
+      trick=null
+      soar(t,v)
+    } else if(mode==='swim') {
       const expression=swim(t,dt,reset||change,v,bank,action)
       ;({aimX,aimY,furrow,drag,jolt}=expression)
     } else if((move==='zip' || move==='point') && action.anchor) zip(action.moveAge??age,v,action,beat,move==='point')

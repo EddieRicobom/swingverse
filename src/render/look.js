@@ -81,7 +81,7 @@ export function look(ctx){
     if(!mark||!(strength>0)||gain.flourish<=0)return
     if(position)mark.at.copy(position)
     else camera.getWorldDirection(mark.at).multiplyScalar(30).add(camera.position)
-    mark.start=u.time.value
+    mark.start=ctx.playerTime??u.time.value
     mark.power=Math.min(1.5,strength)
     if(kind==='impact'&&strength>.6){
       hold=strength>1?.05:.034
@@ -108,18 +108,20 @@ export function look(ctx){
     // draws them fainter, and slower than that draws none. A run at its
     // peak draws them at any pace, stronger than pace alone does.
     const pace=diving?smoothstep(speed,34,70):flying?.55*smoothstep(speed,50,76):0
-    const rush=Math.max(pace,flying&&speed>12?PEAK*(ctx.actor.pace?.peak??0):0)
+    const rush=Math.max(a.rush?.83*smoothstep(speed,12,58):0,pace,flying&&speed>12?PEAK*(ctx.actor.pace?.peak??0):0)
     sweep+=(rush-sweep)*(1-Math.exp(-dt*(rush>sweep?5:9)))
     if(sweep>.02){
       const mark=marks[1]
       mark.at.copy(a.velocity).normalize().multiplyScalar(60).add(camera.position)
-      mark.start=u.time.value
+      mark.start=ctx.playerTime??u.time.value
       mark.power=sweep
     }
     was=a.mode
     fall=a.mode==='swing'?0:Math.max(0,-a.velocity.y)*.6+speed*.4
   }
   ctx.tick((t,dt)=>{
+    dt=ctx.powerDelta??dt
+    t=ctx.playerTime??t
     const paint=u.paint.value
     // Draw the frame of the impact first, then hold it. The flourishes
     // wait with the picture. The hold is measured in time, so a slow

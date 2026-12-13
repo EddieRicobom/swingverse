@@ -85,6 +85,7 @@ export function createRoutes(ctx) {
   function roam() {
     clear()
     run.roaming = true
+    run.hint = false
   }
 
   // On the summit roof: within its edge and not dropped below it. Hopping

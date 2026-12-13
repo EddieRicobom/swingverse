@@ -80,7 +80,8 @@ export function createNib(ctx) {
     side:T.DoubleSide,forceSinglePass:true
   })
   // Two spools of 187 points, four gestures of nine and up to 28 flecks of three.
-  const stride=15, limit=512
+  // Four power trails of up to three 17-point strokes each.
+  const stride=15, limit=720
   const data=new Float32Array(2*limit*stride)
   const vertices=new T.InterleavedBuffer(data,stride).setUsage(T.DynamicDrawUsage)
   const geometry=new T.BufferGeometry()

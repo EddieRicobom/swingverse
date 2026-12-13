@@ -274,7 +274,13 @@ function realtime(ctx,game,wardrobe){
         moved=true
         report?.stage('input')
       }
+      if((input.flight||input.rush)&&race.state==='run')attempts?.restart()
       game.step(input,ui.look(beat))
+      if((input.flight||input.rush)&&race.roaming){
+        const on=input.rush?game.motor.action.rush:game.motor.action.flight
+        sound.effect((audio,out)=>surge(audio,out,input.rush,on))
+        ui.rumble?.(on?.38:.15,.34,90)
+      }
       ui.feel?.(game.motor.action)
       stats?.step(input,ui.device,game.motor.action,game.challengeOn,game.finished,beat,clock)
       attempts?.step(!!(input.x||input.y||input.jump||input.grip||input.dive),beat)
@@ -304,7 +310,7 @@ function realtime(ctx,game,wardrobe){
     if(!n&&!refresh&&!resize)return
     if(resize)fit()
     refresh=false
-    ui.sync({sound:sound.on,boundary:game.motor.action.boundary})
+    ui.sync({sound:sound.on,boundary:game.motor.action.boundary,flight:game.motor.action.flight,rush:game.motor.action.rush})
     const drawing=perf.now()
     game.render(n*beat,ui.hide)
     playing.show(!state.paused&&!ui.hide)
@@ -448,5 +454,23 @@ function chime(bell,out,index,last){
     gain.gain.exponentialRampToValueAtTime(.0001,at+delay+length)
     tone.connect(gain).connect(out)
     tone.start(at+delay); tone.stop(at+delay+length+.05)
+  }
+}
+
+// A falling bass sweep for time dilation, a rising fifth for take-off.
+function surge(audio,out,rush,on){
+  const t=audio.currentTime
+  for(const [from,to,delay,level] of rush?[[196,37,0,.32],[392,73,.034,.115],[784,147,.062,.05]]:
+    [[110,330,0,.14],[165,495,.055,.082],[330,660,.1,.04]]){
+    const voice=audio.createOscillator(),gain=audio.createGain(),start=t+delay
+    voice.type=rush?'sine':'triangle'
+    voice.frequency.setValueAtTime(on?from:to,start)
+    voice.frequency.exponentialRampToValueAtTime(on?to:from,start+.34)
+    gain.gain.setValueAtTime(0,start)
+    gain.gain.linearRampToValueAtTime(level,start+.024)
+    gain.gain.exponentialRampToValueAtTime(.0001,start+.56)
+    voice.connect(gain).connect(out)
+    voice.start(start)
+    voice.stop(start+.57)
   }
 }

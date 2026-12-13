@@ -130,6 +130,7 @@ export function createMotor(ctx) {
     zip.reset()
     corner.reset()
     action.move = null
+    action.flight = action.rush = false
     action.moveAge = 0
     action.impactSpeed = action.landSpeed = 0
     action.cornerLeft = action.cornerRight = null
@@ -351,7 +352,8 @@ export function createMotor(ctx) {
   function walk(dt,input,grip) {
     const driver = support.s?.dynamic && support.s.tag === 'car' ? support : null
     if (driver) follow(dt)
-    delta.copy(intent).multiplyScalar(pace(input))
+    const rush = action.rush && !input.walk
+    delta.copy(intent).multiplyScalar(rush ? (input.run ? 98 : 68) : pace(input))
     if (action.mode === 'ground' && (input.run || input.grip)) passPier(input,false)
     const rx = v.x-support.vx, rz = v.z-support.vz, pace0 = Math.hypot(rx,rz)
     // Speed the feet cannot use has to go somewhere: a fast landing is
@@ -361,7 +363,9 @@ export function createMotor(ctx) {
     delta.z += support.vz-v.z
     // Keep the first skid when touching down, then blend into the stride.
     const remaining = .35-action.age
-    if (landed && !grip && !driver) {
+    if (rush) {
+      if (action.move==='roll' || action.move==='skid') action.move=null
+    } else if (landed && !grip && !driver) {
       const spare = slide-wanted
       if (slide > ROLL && spare > 6) move('roll')
       else if (slide > SKID && spare > 5) move('skid')
@@ -376,13 +380,13 @@ export function createMotor(ctx) {
       else skid(dt,rx,rz,pace0,wanted)
     }
     if (action.move) delta.set(0,0,0)
-    else if (action.mode === 'land' && remaining > 0)
+    else if (!rush && action.mode === 'land' && remaining > 0)
       delta.multiplyScalar(grip ? 0 : Math.min(1,1.4*dt/remaining))
     else {
       const braking = (v.x-support.vx)*delta.x+(v.z-support.vz)*delta.z < 0
       // Keep the response to a turn short at full stride. A fast stop
       // should still finish within a step of the edge.
-      const drive = input.walk ? 28 : input.run ? 94 : 56
+      const drive = rush ? 390 : input.walk ? 28 : input.run ? 94 : 56
       const stop = Math.max(44,Math.min(146,8.3*pace0))
       delta.clampLength(0,dt*(braking ? Math.max(stop,drive) : drive))
     }
@@ -391,7 +395,13 @@ export function createMotor(ctx) {
     wind(p,v,dt,false,heading)
     const onLedge = support.s?.tag === 'parapet'
     const utility = support.s?.tag === 'duct' || support.s?.tag === 'condenser' || support.s?.tag === 'parked'
-    const result = feet.move(p,v,dt,support,flat(intent) > .05 ? heading : null)
+    // Short sweeps keep fast feet on narrow roofs and stairs.
+    const count = rush ? Math.max(1,Math.ceil(flat(v)*dt/.36)) : 1
+    let result
+    for (let i=0;i<count;i++) {
+      result = feet.move(p,v,dt/count,i ? result.support : support,flat(intent) > .05 ? heading : null)
+      if (result.side || !result.support) break
+    }
     support = result.support
     if (driver && support?.s === driver.s) {
       support.vx = driver.vx
@@ -1058,7 +1068,60 @@ export function createMotor(ctx) {
     }
   }
 
-  function step(t,dt,input={},viewYaw=0,viewPitch=0) {
+  // Flight uses the same swept capsule, city edges and landing contacts as a swing.
+  function soar(dt,input) {
+    if (action.mode!=='air' || !action.flight) {
+      const launch = !!support || action.mode==='swim'
+      ascent.clear()
+      rope.release()
+      endLine()
+      zip.reset()
+      corner.reset()
+      walls.reset()
+      runner.clear()
+      canopy.clear()
+      action.lip=action.ironCast=action.hoist=null
+      action.move=null
+      action.releaseRise=0
+      support=null
+      grace=buffer=0
+      blocked=landed=dropping=false
+      mode('air')
+      if (launch) v.y=16
+      else v.y=Math.max(-16,v.y)
+      action.flight=true
+    }
+    const top = action.rush ? (input.run ? 128 : 88) : input.run ? 58 : 31
+    const vertical = (input.jump ? 1 : 0)-(input.dive ? 1 : 0)
+    delta.copy(intent).multiplyScalar(top)
+    delta.y=vertical*top*.75
+    delta.clampLength(0,top)
+    v.lerp(delta,1-Math.exp(-dt*(intent.lengthSq() ? 6.8 : 10)))
+    if(v.lengthSq()<.001)v.setScalar(0)
+    wind(p,v,dt,true,heading)
+    if(v.y>0)v.y=Math.min(v.y,Math.max(0,(680-p.y)*2))
+    const count=Math.max(1,Math.ceil(v.length()*dt/.48))
+    for(let i=0;i<count;i++){
+      const {support:floor,impact}=feet.move(p,v,dt/count,false,heading)
+      if(floor){
+        action.flight=false
+        land(floor,impact)
+        break
+      }
+      if(river?.contact()){
+        action.flight=false
+        river.enter(true)
+        mode('swim')
+        break
+      }
+    }
+    face(heading.x,heading.z,dt)
+    lastJump=!!input.jump
+    lastGrip=false
+    platform()
+  }
+
+  function step(t,dt,input={},viewYaw=0,viewPitch=0,rate=1) {
     if (!(dt > 0)) return
     if (river) {
       action.splashAge += dt
@@ -1066,7 +1129,8 @@ export function createMotor(ctx) {
     }
     action.catchAge += dt
     action.releaseAge += dt
-    advance(t,dt,input,viewYaw,viewPitch)
+    if(input.rush)action.rush=!action.rush
+    advance(t,dt,input,viewYaw,viewPitch,rate)
     corner.scout(dt,!support && !action.wall && !line && action.mode !== 'swim')
     // The chain is spent by standing around, climbing or a long fall
     // without a line. It survives the gap between two swings.
@@ -1091,13 +1155,13 @@ export function createMotor(ctx) {
     river?.observe()
   }
 
-  function advance(t,dt,input,viewYaw,viewPitch) {
+  function advance(t,dt,input,viewYaw,viewPitch,rate) {
     if (!input.dive) {
       heldDive = false
       if (support || input.grip || input.jumpDown) dropping = false
     }
     if (support) level = support.y
-    geo.update(t,p,dt)
+    geo.update(t,p,dt,rate)
     // Carry the rider's relative stride through acceleration and stops,
     // including the frame in which they jump off the car.
     if (support?.s?.tag === 'tram') {
@@ -1149,6 +1213,17 @@ export function createMotor(ctx) {
     heading.copy(intent.lengthSq() > .0025 ? intent : forward).normalize()
 
     action.boundary = boundary(p,heading)
+    if(input.grip || input.gripDown || (action.flight && input.flight)){
+      if(action.flight){
+        action.flight=false
+        action.age=0
+        leapTime=1
+        recast=0
+      }
+    }else if(action.flight || (input.flight && (action.mode!=='swim' || river.launchClear()))){
+      soar(dt,input)
+      return
+    }
     const held = !!(input.grip || input.gripDown) && !input.gripUp && !input.dive && !action.boundary
     const cast = input.gripDown || (held && !lastGrip)
     // Under a reachable platform, let a forward press climb clear

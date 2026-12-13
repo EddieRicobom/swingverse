@@ -1,3 +1,4 @@
+import {wakes} from './fiber/wakes.js'
 import { Vector3, MathUtils } from 'three'
 import { createNib } from './fiber/nib.js'
 import { createMarks } from './fiber/marks.js'
@@ -172,13 +173,14 @@ function spool(nib,marks,side,dye) {
 
 export function createFiber(ctx) {
   const nib=createNib(ctx)
-  const marks=createMarks(nib)
+  const marks=createMarks(nib),wake=wakes(nib)
   // The web's color, shared by both spools; changed only from the menu.
   const dye={tint:plain.tint}
   const reels=[spool(nib,marks,1,dye),spool(nib,marks,-1,dye)]
   function reset() {
     for(const reel of reels) reel.reset()
     marks.reset()
+    wake.reset()
     nib.flush()
   }
   function step(t,dt,motor,player,camera) {
@@ -190,6 +192,7 @@ export function createFiber(ctx) {
       reels[i].step(t,dt,player.wrists[i],anchor,action,motor.yaw??0,ctx.u,player.pace?.peak??0)
     }
     marks.step(t,dt,motor,player)
+    wake.draw(t,dt,motor,player)
     nib.flush()
   }
   return {step,reset,dye(color){dye.tint=(color||plain).tint}}
