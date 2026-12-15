@@ -19,14 +19,6 @@ const style = `
   -webkit-user-select:none;
 }
 .ink-route[hidden], .ink-route [hidden] {display:none!important}
-.ink-route .companion {
-  position:absolute;
-  width:8px;height:8px;
-  background:currentColor;
-  border:1px solid white;
-  box-shadow:0 0 0 1.5px #201b34,0 0 8px currentColor;
-  transform:translate(-50%,-50%) rotate(45deg);
-}
 .ink-route .watch {
   position:absolute;
   top:calc(var(--top) + clamp(12px, 2.4vh, 28px));
@@ -218,7 +210,7 @@ const markup = `<style>${style}</style>
     <span class="split" hidden></span>
     <span class="note" role="status"></span>
   </div>
-  <div class="hint" role="status" hidden><span class="city"></span><span class="line">Hit every checkpoint</span></div>
+  <div class="hint" role="status" hidden><span class="city"></span><span class="line">Passe por todos os pontos</span></div>
   <div class="tip" aria-hidden="true">
     <svg class="arrow pulse" viewBox="0 0 32 28">
       <path fill="#47d8c7" stroke="#161328" stroke-width="3" stroke-linejoin="round" d="M2 2L31 14L2 26L9 14Z"/>
@@ -242,9 +234,9 @@ export const arrived = ()=>arrival
 
 function note(run) {
   const {state,mark,elapsed,best}=run
-  if (state==='left') return 'Free roam'
-  if (state==='run' && run.t-run.missed < 2.5 && run.missed > run.passed) return 'Missed: turn back'
-  if (state==='run' && mark<=1 && elapsed<4) return best ? 'Best  '+time(best.at(-1)) : 'Hit the checkpoints'
+  if (state==='left') return 'Modo livre'
+  if (state==='run' && run.t-run.missed < 2.5 && run.missed > run.passed) return 'Ponto perdido. Volte'
+  if (state==='run' && mark<=1 && elapsed<4) return best ? 'Recorde  '+time(best.at(-1)) : 'Passe pelos pontos'
   return ''
 }
 
@@ -252,7 +244,7 @@ export function hud(blocks,water,north) {
   const root = document.createElement('aside')
   let controls = null
   root.className='ink-route'
-  root.setAttribute('aria-label','Race')
+  root.setAttribute('aria-label','Corrida')
   root.innerHTML=markup
   const get = s=>root.querySelector(s)
   const watch=get('.watch'),leg=get('.leg'),total=get('.total'),timer=get('time'),caption=get('.note')
@@ -265,27 +257,6 @@ export function hud(blocks,water,north) {
   tip.insertBefore(ghost,range)
   const local = new Vector3(), head = new Vector3(), feet = new Vector3()
   const map = minimap(root,blocks,water,north)
-  const pins=[]
-  function locate(run,camera,show){
-    run.companions.forEach((npc,i)=>{
-      if(!pins[i]){
-        const pin=document.createElement('i')
-        pin.className='companion'
-        pin.style.color=npc.userData.color
-        pin.setAttribute('aria-hidden','true')
-        root.prepend(pin)
-        pins.push(pin)
-      }
-      const pin=pins[i]
-      local.copy(npc.position)
-      local.y+=3.6
-      local.project(camera)
-      pin.hidden=!show||!npc.visible||Math.abs(local.z)>1||Math.abs(local.x)>.98||Math.abs(local.y)>.96
-      if(pin.hidden)return
-      pin.style.left=(50+50*local.x)+'%'
-      pin.style.top=(50-50*local.y)+'%'
-    })
-  }
   document.body.append(root)
 
   // On a touch screen keep the pointer and its distance off the controls
@@ -396,14 +367,13 @@ export function hud(blocks,water,north) {
     if (state==='ready') arrival=passed
     // The map during a race, and in free roam the city alone, with no
     // marks of the course. None on the results.
-    const mapped=state==='ready' || state==='run' || run.roaming || state==='idle' && run.companions.length>0
-    locate(run,camera,mapped)
+    const mapped=state==='ready' || state==='run' || run.roaming
     map.canvas.hidden=!mapped
     root.classList.toggle('mapped',mapped)
-    if (mapped) map.draw(run,camera,t,!run.roaming && state!=='idle')
+    if (mapped) map.draw(run,camera,t,!run.roaming)
     if (!racing) { guide(camera,state==='ready' ? course[mark] : null,run.motor,state==='ready'); return }
     const done=state==='done'
-    text(leg,done ? (run.record?'New best':'Finish') : (legs.find(l=>l.end>=mark)||legs.at(-1)).name)
+    text(leg,done ? (run.record?'Novo recorde':'Chegada') : (legs.find(l=>l.end>=mark)||legs.at(-1)).name)
     text(total,mark+' / '+course.length)
     const shown=done ? splits.at(-1) : Math.round(elapsed*100)
     timer.classList.toggle('long',shown>=60000)

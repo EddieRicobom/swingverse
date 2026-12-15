@@ -114,9 +114,19 @@ export function timeline(scene,actor,low){
     if(joint!==source)tree.add(joint)
   }
   const nodes=[...tree], tape=history(), echoes=[]
+  const branch=[]
+  let reversing=false
+  function rewind(clone){
+    if(!reversing)branch.length=0
+    reversing=true
+    // The circular buffer reuses the abandoned slots as soon as play
+    // resumes. Keep only joint transforms for the alternate path.
+    if(clone&&tape.at(1))branch.push({pose:tape.at().pose.slice()})
+    return tape.back()
+  }
   function frame(){
     return {pose:new Float32Array(nodes.length*7),position:new Vector3(),velocity:new Vector3(),
-      eye:new Vector3(),feet:[new Vector3(),new Vector3()],wrists:[new Vector3(),new Vector3()]}
+      anchor:new Vector3(),eye:new Vector3(),feet:[new Vector3(),new Vector3()],wrists:[new Vector3(),new Vector3()]}
   }
   function record(motor,lens,time){
     const row=tape.push(frame),a=motor.action
@@ -128,11 +138,14 @@ export function timeline(scene,actor,low){
       row.feet[i].copy(actor.feet[i])
       row.wrists[i].copy(actor.wrists[i])
     }
+    row.hand=a.anchor?a.hand:0
+    if(a.anchor)row.anchor.copy(a.anchor)
     row.yaw=motor.yaw
     row.view=lens.yaw
     row.pitch=lens.pitch
     row.time=time
     row.flight=!!a.flight
+    row.energy=!!a.activePowers?.has('energy')
     row.rush=!!a.rush
     row.orbit=a.orbit
     row.phase=!!a.phase
@@ -149,11 +162,18 @@ export function timeline(scene,actor,low){
   }
   function display(active){
     const rewind=active.has('rewind'), enabled=rewind||active.has('clone')
+    if(!active.has('clone'))branch.length=0
+    if(!rewind)reversing=false
     const colors=[0x60faff,0xf15cdc,0xffad55]
     if(enabled&&!echoes.length){
       for(const col of colors.slice(0,low?2:3))echoes.push(double(scene,source,nodes,col))
     }
     for(let i=0;i<echoes.length;i++){
+      if(!rewind&&i===0&&branch.length){
+        const fade=Math.min(1,branch.length/15)
+        echoes[i].show(branch.pop(),fade,null,null)
+        continue
+      }
       const row=enabled?tape.at((i+1)*(rewind?5:23)):null
       const now=tape.at()
       const far=row?row.position.distanceToSquared(now.position):0
@@ -161,5 +181,5 @@ export function timeline(scene,actor,low){
       echoes[i].show(row,(rewind?Math.min(1,far*5):1)*(1-i*.17),now,wing)
     }
   }
-  return {tape,record,restore,display,dispose(){for(const e of echoes)e.dispose()}}
+  return {tape,record,restore,rewind,display,dispose(){for(const e of echoes)e.dispose()}}
 }

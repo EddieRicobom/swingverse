@@ -10,9 +10,9 @@ import { framed, fullGame, newTab, plainClick, tabKey, guardLink } from './src/c
 const site={
   origin:'https://eddiericobom.github.io/swingverse',
   title:'swingverse',
-  description:'Swing between towers through a painted city at sunset. Free in your browser: explore, or race the clock.',
+  description:'Balance entre os prédios de uma cidade em estilo de pintura. Jogue de graça no navegador, explore ou corra contra o relógio.',
   image:'share/card.jpg',
-  imageAlt:'Rook swings on a line over a painted city at sunset, the sun low above the river and its bridge.',
+  imageAlt:'Rook se balança sobre a cidade ao pôr do sol, com o rio e a ponte ao fundo.',
   // share/icon-16.png, -32.png, -48.png and -512.jpg
   icon:'share/icon',
   color:'#18152f',
@@ -34,6 +34,7 @@ function head(version){
   const tags=[
     ['name','description',site.description],
     ['property','og:type','website'],
+    ['property','og:locale','pt_BR'],
     ['property','og:site_name',site.title],
     ['property','og:title',site.title],
     ['property','og:description',site.description],
@@ -86,7 +87,7 @@ async function icons(out){
   writeFileSync(out+'/apple-touch-icon.png',await draw(180))
   for(const size of [192,512])writeFileSync(out+`/icon-${size}.png`,await draw(size))
   writeFileSync(out+'/manifest.webmanifest',JSON.stringify({
-    name:site.title,short_name:'swingverse',start_url:'./',display:'standalone',
+    name:site.title,short_name:'swingverse',lang:'pt-BR',start_url:'./',display:'standalone',
     background_color:site.color,theme_color:site.color,
     icons:[
       {src:'./icon-192.png',sizes:'192x192',type:'image/png'},
@@ -185,7 +186,7 @@ function bootstrap(html,version){
     const poster=document.createElement('button')
     poster.type='button'
     poster.id='poster'
-    poster.innerHTML='<span>Tap to play</span>'
+    poster.innerHTML='<span>Toque para jogar</span>'
     poster.onclick=()=>{
       // A frame without its own origin cannot load the scene: play in a tab.
       if(self.origin==='null')return void open(${JSON.stringify(site.origin+'/')},'_blank','noopener')

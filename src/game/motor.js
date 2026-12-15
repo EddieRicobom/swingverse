@@ -1159,7 +1159,8 @@ export function createMotor(ctx) {
       action.flight=true
     }
     const stratosphere = MathUtils.smoothstep(p.y,240,640)
-    const top = action.rush ? (input.run ? 144+256*stratosphere : 88) :
+    const comet=action.rush && action.activePowers?.has('energy')
+    const top = action.rush ? (comet ? (input.run ? 186+246*stratosphere : 118+70*stratosphere) : input.run ? 144+256*stratosphere : 88) :
       input.run ? 72+39*stratosphere : 31
     const vertical = (input.jump ? 1 : 0)-(input.dive ? 1 : 0)
     delta.copy(intent).multiplyScalar(top)

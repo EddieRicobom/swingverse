@@ -17,21 +17,27 @@ export function firmament(ctx,sky){
     fragmentShader:`
       uniform float time,night,paint;
       uniform sampler2D dye,leeward;
-      uniform vec3 sun;
+      uniform vec3 sun,skySun;
+      uniform vec4 cityWeather;
       varying vec3 direction;
       float skySeed(vec3 p) {
         p=fract(p*vec3(.1142,.1031,.1227));
         p+=dot(p,p.yzx+29.17);
         return fract((p.x+p.y)*p.z);
       }
-      vec3 twilight(vec3 d,float h) {
-        if(h<.074)return vec3(0.);
-        vec3 field=d*148.;
+      vec3 stars(vec3 d,float h) {
+        vec3 field=d*167.;
         vec3 cell=floor(field);
         float spark=skySeed(cell);
         vec3 b=fract(field)-.5;
-        float pin=1.-smoothstep(.032,.122,length(b));
-        float light=pin*smoothstep(.9,.996,spark)*smoothstep(.076,.345,h);
+        float width=mix(.125,.195,spark*spark);
+        float pin=1.-smoothstep(width*.15,width,length(b));
+        float light=pin*smoothstep(.85,.998,spark)*smoothstep(.073,.32,h);
+        vec3 color=mix(vec3(.48,.65,1.05),vec3(1.15,.88,.7),skySeed(cell+4.));
+        return light*color;
+      }
+      vec3 moon(vec3 d,float h) {
+        if(h<.074)return vec3(0.);
         vec3 lunar=normalize(vec3(.692,.246,.761));
         vec3 dl=d-lunar;
         float dist=length(dl);
@@ -41,24 +47,25 @@ export function firmament(ctx,sky){
         float lit=smoothstep(-.09,.12,dot(sphere,sun));
         float bands=sin(1620.*dl.x+3070.*dl.y)*.023+cos(892.*dl.z-1051.*dl.y)*.037;
         float face=(1.-smoothstep(.017,.0187,dist))*(.115+(.89+bands)*lit);
-        return vec3(.449,.638,.96)*(glow+light*.72)+vec3(1.18,1.12,1.04)*face;
+        return vec3(.449,.638,.96)*glow+vec3(1.18,1.12,1.04)*face;
       }
       void main(){
         vec3 ray=normalize(direction);
         vec2 east=ray.xz/max(length(ray.xz),.001);
         float arc=atan(east.x,-east.y);
         float height=asin(clamp(ray.y,-1.,1.));
-        float glowDir=dot(east,normalize(sun.xz));
+        float glowDir=dot(east,normalize(skySun.xz));
         float west=smoothstep(-.29,.66,glowDir);
-        float starward=dot(ray,normalize(vec3(sun.x,.156,sun.z)));
+        float starward=dot(ray,skySun);
         float h=smoothstep(-.12,.94,height);
+        float skyTime=time*cityWeather.w;
         // The two paintings meet along a soft crescent that follows the sun.
         // Let the highest cirrus slide just a little faster than the cloud bank.
-        float u0=.414+arc*.229+.016*sin(.025*time)*(1.+h);
-        float v0=.136+.90*(1.-exp(-3.76*max(-.08,height)))+.017*sin(4.*arc+.022*time);
+        float u0=.414+arc*.229+.016*sin(.025*skyTime)*(1.+h);
+        float v0=.136+.90*(1.-exp(-3.76*max(-.08,height)))+.017*sin(4.*arc+.022*skyTime);
         vec2 unroll=vec2(u0,clamp(v0,.015,.996));
         float skyway=atan(-east.x,east.y);
-        vec2 u2=vec2(.445+.224*skyway+.027*sin(.018*time),clamp(.014+1.32*height,.015,.997));
+        vec2 u2=vec2(.445+.224*skyway+.027*sin(.018*skyTime),clamp(.014+1.32*height,.015,.997));
         vec3 back=texture2D(leeward,u2).rgb;
         float cloud=dot(back,vec3(.31,.56,.13));
         vec3 direct=texture2D(dye,unroll).rgb;
@@ -75,7 +82,7 @@ export function firmament(ctx,sky){
         evening+=vec3(.116,.049,.101)*back.r*back.r*(1.-h)*(1.-west);
         evening+=vec3(.068,.005,.082)*smoothstep(-.8,.87,east.x)*(1.-h);
         evening-=vec3(.064,.043,0.)*smoothstep(.045,.23,height)*(1.-h);
-        if(night>.001)evening+=twilight(ray,height);
+        if(night>.001)evening+=stars(ray,height)+moon(ray,height);
 
         // A narrow peach wash still catches the underside of the cloud bank.
         float horizonLight=smoothstep(-.08,.038,height)*(1.-smoothstep(.066,.558,height));
@@ -85,16 +92,21 @@ export function firmament(ctx,sky){
         vec3 blush=(mix(vec3(.135,-.068,-.067),vec3(.183,-.115,-.126),warmth)*rose+
           (.35+.45*west)*vec3(.089,-.043,-.054)*horizonLight);
         air+=.83*blush*(.94-.34*key);
+        vec3 blue=mix(vec3(.72,.85,.97),vec3(.215,.475,.80),smoothstep(-.045,.83,height));
+        blue+=clouds*vec3(.51,.53,.55)*(.48+.52*west);
+        air=mix(air,blue,cityWeather.x);
         air=mix(air,evening,night);
         float disc=1.-smoothstep(.000115,.000148,1.-starward);
         vec3 sunset=exp((starward-1.)*19.)*vec3(.223,.117,.068)
           +exp((starward-1.)*85.)*vec3(.406,.195,.055)
           +exp((starward-1.)*570.)*vec3(.531,.34,.116);
-        air+=(sunset+disc*vec3(1.88,1.70,1.27))*(1.-night);
+        air+=(mix(sunset,sunset*vec3(.67,.88,1.18),cityWeather.x)+disc*vec3(1.88,1.70,1.27))*(1.-night);
         vec3 real=mix(vec3(.982,.716,.572),vec3(.29,.47,.73),smoothstep(-.04,.65,height));
         real+=vec3(.9,.65,.37)*(pow(max(0.,starward),70.)+disc);
-        air=mix(real*(1.-.66*night),air,paint);
-        air=mix(air,vec3(.26,.227,.446)*(1.-.68*night),1.-smoothstep(-.16,.012,height));
+        real=mix(real,blue+vec3(.9,.82,.57)*disc,cityWeather.x);
+        real=mix(real,evening,night);
+        air=mix(real,air,paint);
+        air=mix(air,mix(vec3(.26,.227,.446)*(1.-.68*night),vec3(.34,.52,.7),cityWeather.x),1.-smoothstep(-.16,.012,height));
         gl_FragColor=vec4(air,1.);
       }`,
     side:T.BackSide,depthWrite:false

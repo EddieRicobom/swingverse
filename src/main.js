@@ -5,6 +5,9 @@ import {release} from './render/release.js'
 import {city} from './world.js'
 import {play,beat} from './game/play.js'
 import {controls} from './game/controls.js'
+import {preferences} from './game/preferences.js'
+import {worldPanel} from './game/input/world.js'
+import {studio} from './game/input/studio.js'
 import {outfitPanel} from './game/input/outfits.js'
 import {createSound} from './sound.js'
 import {cameraAssist} from './game/input/assist.js'
@@ -64,7 +67,7 @@ canvas.addEventListener('webglcontextlost',e=>{
   // The scene's source data is released after upload, so it cannot be
   // restored in place. Reload, on the lighter tier.
   gfx.lost()
-  failed('The graphics connection was lost. Try again with lighter graphics.')
+  failed('A conexão gráfica foi perdida. Tente novamente com gráficos mais leves.')
 })
 // When the browser hands the context back, reload by itself once. A second
 // loss in the same tab waits for the button.
@@ -100,6 +103,10 @@ function realtime(ctx,game,wardrobe){
   const looking=()=>lookOf(wardrobe)
   const stats=playStats(looking)
   const {state,race}=game
+  const store=preferences(), {prefs}=store
+  const photo=studio(ctx,game,sync)
+  game.configure(prefs)
+  if(prefs.free)race.roam()
   // One record per race attempt, beside the play counts and under their switch.
   const attempts=raceAttempts(stats,race,()=>({course:chosen.version,physics:chosen.physics,input:ui.device,
     assist:assist.on&&ui.device==='touch',tier:low?'low':'high',veteran:!!savedBest()}),looking)
@@ -108,7 +115,24 @@ function realtime(ctx,game,wardrobe){
   let card=0,tabbed=false,prize=[]
   const actions={
     sound,
-    toggleNight(){state.night=!state.night;sync()},
+    preferences:prefs,active:()=>game.powers.active,
+    studio(){photo.show()},
+    photo,
+    world(){ui.menu.openPanel('world',options)},
+    freeRoam(){
+      if(!state.paused&&!race.ready)return
+      if(race.roaming)return actions.reset()
+      heard()
+      attempts?.restart()
+      race.roam()
+      resume()
+    },
+    toggleNight(){
+      prefs.sky=state.night?'sunset':'night'
+      store.save()
+      game.configure(prefs)
+      sync()
+    },
     togglePause(){
       state.paused=!state.paused
       // Opening the menu is a moment to look for a board that was out of reach.
@@ -148,6 +172,14 @@ function realtime(ctx,game,wardrobe){
     reset(){heard();attempts?.restart();stats?.reset();game.summit();resume()}
   }
   const ui=controls(canvas,actions)
+  const options=worldPanel(game,store,()=>{
+    game.configure(prefs)
+    resize=true
+    sync()
+  },i=>{
+    resume()
+    ui.favorite(i)
+  })
   // The Character panel, offered to the pause menu: a person, an outfit or a
   // rope color applies at once, on the figure behind it.
   const character=outfitPanel({wardrobe:{
@@ -202,7 +234,7 @@ function realtime(ctx,game,wardrobe){
 
   function fit(){
     const {clientWidth:w,clientHeight:h}=canvas
-    ctx.resize(...pace.size(w,h))
+    ctx.resize(...pace.size(w,h).map(n=>n*prefs.scale/100))
     resize=refresh=false
   }
 
@@ -253,6 +285,10 @@ function realtime(ctx,game,wardrobe){
     now=Math.max(now,prev)
     const elapsed=(now-prev)*.001
     prev=now
+    if(photo.open){
+      if(resize){fit();photo.draw()}
+      return
+    }
     if(ui.choosingPower){pending=0;lastStep=now;return}
     if((state.paused||!elapsed)&&!refresh&&!resize)return
     if(!state.paused)pending+=Math.min(elapsed,12*beat)
@@ -323,6 +359,7 @@ function realtime(ctx,game,wardrobe){
     refresh=false
     ui.sync({sound:sound.on,boundary:game.motor.action.boundary,flight:game.motor.action.flight,rush:game.motor.action.rush})
     ui.powers(game.powers)
+    ui.menu.worldState(game)
     const drawing=perf.now()
     game.render(n*beat,ui.hide)
     playing?.show(!state.paused&&!ui.hide)
@@ -449,7 +486,7 @@ start().catch(error=>{
   console.error(error)
   if(lost)return
   failed(String(error).includes('WebGL')?
-    'This scene needs a browser with WebGL 2 enabled.':'The scene could not load.',error)
+    'Esta cena precisa de um navegador com WebGL 2 ativado.':'Não foi possível carregar a cena.',error)
 })
 
 // The cue for a checkpoint: a bright bell, a step up a five-note scale each time,

@@ -18,7 +18,7 @@ export const COLUMNS = 3
 // the swatch and for screen readers. Locked sets stay focusable, to say so.
 export function markup(list, worn) {
   return list.map(({set,open,ask})=>{
-    const label = set.name+(open ? '' : ', locked: '+ask)
+    const label = set.name+(open ? '' : ', bloqueado. '+ask)
     return `<button type="button" class="swatch" data-outfit="${set.id}" aria-pressed="${set.id === worn}"`+
       `${open ? '' : ' aria-disabled="true"'} aria-label="${label}" title="${label}"`+
       ` style="--main:${css(set.jacket)};--accent:${css(set.lining)}">`+
@@ -61,14 +61,14 @@ export function outfitPanel({wardrobe}) {
   node.className = 'outfits'
   node.setAttribute('role','group')
   node.setAttribute('aria-labelledby','outfit-title')
-  node.innerHTML = '<header><h2 id="outfit-title">Character</h2>'+
-    `<button type="button" class="back">${arrow}<span>Back</span></button></header>`+
-    '<h3 id="person-head">Person</h3>'+
+  node.innerHTML = '<header><h2 id="outfit-title">Personagem</h2>'+
+    `<button type="button" class="back">${arrow}<span>Voltar</span></button></header>`+
+    '<h3 id="person-head">Identidade</h3>'+
     '<div class="people" role="group" aria-labelledby="person-head"></div>'+
-    '<h3 id="outfit-head">Outfit</h3>'+
+    '<h3 id="outfit-head">Traje</h3>'+
     '<div class="wardrobe" role="group" aria-labelledby="outfit-head"></div>'+
     '<div class="outfit-say" role="status"></div>'+
-    '<h3 id="rope-head">Rope color</h3>'+
+    '<h3 id="rope-head">Cor da teia</h3>'+
     '<div class="webs" role="group" aria-labelledby="rope-head"></div>'
   const grid = node.querySelector('.wardrobe'), say = node.querySelector('.outfit-say')
   const lines = node.querySelector('.webs'), cast = node.querySelector('.people')
@@ -103,18 +103,18 @@ export function outfitPanel({wardrobe}) {
     paint()
     const name = button.querySelector('b').textContent
     if (locked) tell(name+' · '+locked,true)
-    else tell('Wearing '+set.name)
+    else tell('Traje equipado: '+set.name)
   }
   // Someone new may take a moment to arrive; the last one chosen wins.
   let asked = null
   async function call(id) {
     const name = wardrobe.people.find(p=>p.id === id)?.name
     asked = id
-    if (id !== wardrobe.person.id) tell(name+' is on the way')
+    if (id !== wardrobe.person.id) tell('Carregando '+name+'…')
     const who = await wardrobe.cast(id)
     if (asked !== id) return
     paint()
-    tell(who.id === id ? 'Playing '+who.name : name+' could not load')
+    tell(who.id === id ? 'Jogando com '+who.name : 'Não foi possível carregar '+name)
   }
   node.addEventListener('click',e=>{
     if (e.target.closest('.back')) return back()
@@ -124,7 +124,7 @@ export function outfitPanel({wardrobe}) {
     if (line) {
       wardrobe.dye(line.dataset.web)
       paint()
-      return tell('Rope color: '+wardrobe.web.name)
+      return tell('Cor da teia: '+wardrobe.web.name)
     }
     const button = e.target.closest('.swatch')
     if (button) choose(button)
@@ -179,7 +179,7 @@ export function outfitPanel({wardrobe}) {
   }
   return {node, open, paint,
     // For the menu's entry: its words, and the portrait of the person playing.
-    label:'Character',
+    label:'Personagem',
     swatch() {
       return `center/cover url("${wardrobe.person.picture}")`
     }}

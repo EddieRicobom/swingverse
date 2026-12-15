@@ -9,7 +9,7 @@ const face = "'Barlow Condensed',sans-serif"
 const home = __SITE__
 export const site = home.origin.replace(/^https?:\/\//,'')
 export const link = home.origin+'/'
-export const words = result => 'I ran the '+course.title+' in '+cityName()+' in '+time(result.time)+'. Can you beat it?'
+export const words = result => 'Completei a '+course.title+' em '+cityName()+' com o tempo de '+time(result.time)+'. Você consegue bater esse tempo?'
 
 // Copy the frame just painted, before the browser presents and clears it.
 export function snapshot(source,into) {
@@ -86,9 +86,9 @@ export async function picture({frame,result,name,rank}) {
   text(title.toUpperCase(),54,112,86,'#ffedcf')
   text(cityName().toUpperCase(),58,160,36,'#ffbd75')
   if (result.record) {
-    const w = (c.font = 'italic 800 34px '+face, c.measureText('NEW BEST').width)
+    const w = (c.font = 'italic 800 34px '+face, c.measureText('NOVO RECORDE').width)
     slab(c,[[58,190],[94+w,184],[90+w,234],[54,238]],'#5fe3cb')
-    text('NEW BEST',72,225,34,'#201b34')
+    text('NOVO RECORDE',72,225,34,'#201b34')
   }
   const clock = time(result.time)
   text(clock,62,438,196,'#ef6161')
@@ -100,7 +100,7 @@ export async function picture({frame,result,name,rank}) {
   const w = c.measureText(site).width
   slab(c,[[40,538],[98+w,532],[94+w,598],[44,602]],'#ffedcf')
   text(site,66,584,40,'#201b34')
-  text(home.title+'. Beat the clock.',124+w,582,30,'#ffedcf','500','Barlow,sans-serif')
+  text(home.title+'. Contra o relógio.',124+w,582,30,'#ffedcf','500','Barlow,sans-serif')
   return canvas
 }
 

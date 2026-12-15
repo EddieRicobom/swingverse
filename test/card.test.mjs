@@ -21,8 +21,8 @@ test('the link opens the main page in a new tab',()=>{
   assert.equal(attribute('href'),'https://swing.example/')
   assert.equal(attribute('target'),'_blank')
   assert.equal(attribute('rel'),'noopener')
-  assert.equal(attribute('aria-label'),'Open full game')
-  assert.match(html,/<span class="label">Open full game<\/span>/)
+  assert.equal(attribute('aria-label'),'Abrir jogo completo')
+  assert.match(html,/<span class="label">Abrir jogo completo<\/span>/)
   assert.doesNotMatch(html,/<script|on\w+=/)
   // Keep a project directory when the game is hosted below the domain root.
   const project='https://swing.example/swingverse/'
@@ -59,7 +59,7 @@ test('the panel names the new-tab key of the platform',()=>{
     assert.equal(key({userAgentData:{platform:''},platform:'Linux x86_64'}),'Ctrl')
     assert.equal(key(undefined),'Ctrl')
   }
-  assert.match(words.how('⌘'),/^Hold <kbd>⌘<\/kbd> and click Open game to play in a new tab\.$/)
+  assert.match(words.how('⌘'),/^Segure <kbd>⌘<\/kbd> e clique em Abrir jogo para jogar em outra aba\.$/)
 })
 
 test('the panel offers a real link to the main page and the link to copy',()=>{
@@ -70,10 +70,10 @@ test('the panel offers a real link to the main page and the link to copy',()=>{
   assert.match(go,/ target="_blank"/)
   assert.match(go,/ rel="noopener"/)
   assert.match(html,/<input readonly value="https:\/\/swing\.example\/"/)
-  assert.match(html,/<button type="button" data-copied="Copied">Copy link<\/button>/)
-  assert.match(html,/<button type="button" class="close" aria-label="Close">/)
+  assert.match(html,/<button type="button" data-copied="Copiado">Copiar link<\/button>/)
+  assert.match(html,/<button type="button" class="close" aria-label="Fechar">/)
   assert.match(html,/role="dialog" aria-modal="true" aria-labelledby="new-tab-title"/)
-  assert.match(html,/<h2 id="new-tab-title">Open in a new tab<\/h2>/)
+  assert.match(html,/<h2 id="new-tab-title">Abrir em nova aba<\/h2>/)
   for(const text of [words.why,words.open,words.copy])assert(html.includes(text),text)
   assert.match(html,/<kbd>Ctrl<\/kbd>/)
   assert.doesNotMatch(html,/<script|on\w+=/)

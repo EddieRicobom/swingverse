@@ -19,7 +19,7 @@ const arrow='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="cur
 // A real link, not a script: a browser lets a framed page open one in a
 // new tab, and a frame that may not open tabs just ignores it.
 export const fullGame=origin=>`<a id="open-full" href="${escape(new URL('./',origin).href)}" target="_blank" rel="noopener" `+
-  `aria-label="Open full game"><span>${arrow}<span class="label">Open full game</span></span></a>`
+  `aria-label="Abrir jogo completo"><span>${arrow}<span class="label">Abrir jogo completo</span></span></a>`
 
 // X frames the card in a sandbox that lets it open tabs but not free them
 // of the sandbox, which may not lock the pointer. A tab the link opens on a
@@ -31,14 +31,14 @@ export const fullGame=origin=>`<a id="open-full" href="${escape(new URL('./',ori
 
 // What the panel says, in one place. `how` takes the new-tab key's name.
 export const words={
-  title:'Open in a new tab',
-  why:"Games opened from X can't use your mouse to look around.",
-  how:key=>`Hold <kbd>${key}</kbd> and click Open game to play in a new tab.`,
-  open:'Open game',
-  copy:'Or copy the link into a new tab',
-  button:'Copy link',
-  copied:'Copied',
-  close:'Close'
+  title:'Abrir em nova aba',
+  why:"Em jogos abertos pelo X, a câmera não responde ao mouse.",
+  how:key=>`Segure <kbd>${key}</kbd> e clique em Abrir jogo para jogar em outra aba.`,
+  open:'Abrir jogo',
+  copy:'Ou copie o link e abra em outra aba',
+  button:'Copiar link',
+  copied:'Copiado',
+  close:'Fechar'
 }
 
 // Whether a click on a link to the game should open the panel instead of a
@@ -71,7 +71,7 @@ export const newTab=(origin,key='Ctrl')=>{
     `<p>${words.why} <span class="how">${words.how(key)}</span></p>`+
     `<a class="go" href="${href}" target="_blank" rel="noopener">${arrow}<span>${words.open}</span></a>`+
     `<p class="or">${words.copy}</p>`+
-    `<div class="copy"><input readonly value="${href}" aria-label="Link to the game" spellcheck="false">`+
+    `<div class="copy"><input readonly value="${href}" aria-label="Link do jogo" spellcheck="false">`+
     `<button type="button" data-copied="${words.copied}">${words.button}</button></div>`+
     `</div></div>`
 }

@@ -21,7 +21,7 @@ test('every outfit defines every garment, under a unique id and a name',()=>{
   assert.ok(outfits.length>=5&&outfits.length<=8)
   assert.equal(new Set(outfits.map(o=>o.id)).size,outfits.length)
   for(const o of outfits){
-    assert.match(o.name,/^[A-Z][a-z]+$/)
+    assert.match(o.name,/^\p{Lu}\p{Ll}+$/u)
     for(const slot of slots)assert.ok(Number.isInteger(o[slot])&&o[slot]>=0&&o[slot]<=0xffffff,o.id+' '+slot)
     assert.ok(o.unlock===undefined||o.unlock in asks)
     assert.equal(outfit(o.id),o)
@@ -83,8 +83,8 @@ test('a finish opens one set, and a finish under 1:30.00 the gold one',()=>{
   assert.deepEqual([...earned(12345)],['finish'])
   assert.deepEqual([...earned(9000)],['finish'])
   assert.deepEqual([...earned(8999)].sort(),['finish','gold'])
-  assert.equal(asks.finish,'Finish the race')
-  assert.equal(asks.gold,'Finish under 1:30')
+  assert.equal(asks.finish,'Conclua a corrida')
+  assert.equal(asks.gold,'Conclua em menos de 1:30')
 })
 
 // A stand-in for localStorage.
@@ -101,9 +101,9 @@ test('without a finish, the locked sets stay locked and say what they ask',()=>{
   const store=storage()
   const c=closet({store})
   assert.equal(c.worn,start)
-  assert.deepEqual(c.list.filter(o=>!o.open).map(o=>o.ask).sort(),['Finish the race','Finish under 1:30'])
-  assert.deepEqual(c.choose(goldSet.id),{set:start,locked:'Finish under 1:30'})
-  assert.deepEqual(c.choose(finishSet.id),{set:start,locked:'Finish the race'})
+  assert.deepEqual(c.list.filter(o=>!o.open).map(o=>o.ask).sort(),['Conclua a corrida','Conclua em menos de 1:30'])
+  assert.deepEqual(c.choose(goldSet.id),{set:start,locked:'Conclua em menos de 1:30'})
+  assert.deepEqual(c.choose(finishSet.id),{set:start,locked:'Conclua a corrida'})
   assert.equal(c.worn,start)
   // A player who neither chooses nor earns leaves nothing behind.
   assert.deepEqual(store.data,{})
@@ -118,7 +118,7 @@ test('one finish opens its set at once, once; a sub-1:30 best the gold one',()=>
   assert.deepEqual(c.finish(9000),[finishSet])
   assert.deepEqual(c.finish(9500),[])
   assert.deepEqual(c.choose(finishSet.id),{set:finishSet})
-  assert.equal(c.choose(goldSet.id).locked,'Finish under 1:30')
+  assert.equal(c.choose(goldSet.id).locked,'Conclua em menos de 1:30')
   assert.deepEqual(c.finish(8999),[goldSet])
   assert.deepEqual(c.finish(8000),[])
   assert.deepEqual(c.choose(goldSet.id),{set:goldSet})
@@ -179,7 +179,7 @@ test('the Outfit swatches: one a set, named, locks showing their requirement, th
     assert.match(buttons[i],new RegExp(`aria-pressed="${o===start}"`))
     if(o.unlock){
       assert.match(buttons[i],/aria-disabled="true"/)
-      assert.match(buttons[i],new RegExp(`aria-label="${o.name}, locked: ${asks[o.unlock]}"`))
+      assert.match(buttons[i],new RegExp(`aria-label="${o.name}, bloqueado\\. ${asks[o.unlock]}"`))
     }else{
       assert.doesNotMatch(buttons[i],/aria-disabled/)
       assert.match(buttons[i],new RegExp(`aria-label="${o.name}"`))
@@ -188,7 +188,7 @@ test('the Outfit swatches: one a set, named, locks showing their requirement, th
   })
   // The name under every swatch, and the requirement in words under a locked one.
   assert.deepEqual([...html.matchAll(/<b>([^<]+)<\/b>/g)].map(m=>m[1]),outfits.map(o=>o.name))
-  assert.deepEqual([...html.matchAll(/<small>([^<]+)<\/small>/g)].map(m=>m[1]),['Finish the race','Finish under 1:30'])
+  assert.deepEqual([...html.matchAll(/<small>([^<]+)<\/small>/g)].map(m=>m[1]),['Conclua a corrida','Conclua em menos de 1:30'])
   assert.equal((html.match(/class="lock"/g)||[]).length,2)
   // Earned, the locks go.
   c.finish(8000)
@@ -205,14 +205,14 @@ test('the Outfit swatches: one a set, named, locks showing their requirement, th
 test('rope colors: white first, blue by default, each named, kept with the outfit',()=>{
   assert.equal(webs[0],white)
   assert.equal(plain,web('blue'))
-  assert.equal(white.name,'White')
+  assert.equal(white.name,'Branca')
   assert.equal(white.id,'white')
   assert.deepEqual(white.tint,[1,1,1])
   assert.ok(web('blue'))
   assert.ok(webs.length>=4&&webs.length<=6)
   assert.equal(new Set(webs.map(r=>r.id)).size,webs.length)
   for(const r of webs){
-    assert.match(r.name,/^[A-Z][a-z]+$/)
+    assert.match(r.name,/^\p{Lu}\p{Ll}+$/u)
     assert.equal(web(r.id),r)
     // Bright enough to read in a dark street: no channel is dimmed below
     // half, and at least one is at full strength or above.
@@ -260,7 +260,7 @@ test('people: Rook first and by default, each named and kept with the outfit, ne
   assert.equal(new Set(people.map(p=>p.id)).size,people.length)
   for(const p of people){
     assert.match(p.id,/^[a-z]+$/)
-    assert.match(p.name,/^[A-Z][a-z]+$/)
+    assert.match(p.name,/^\p{Lu}\p{Ll}+$/u)
     assert.equal(person(p.id),p)
     if(p!==rook)assert.equal(typeof p.look,'function')
   }

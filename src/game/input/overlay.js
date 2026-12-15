@@ -14,26 +14,27 @@ function markup(options) {
     <div class="play">
       <div class="cue">
         <div class="keys">
-          <span>${key('WASD')} Move</span>
-          <span>${key('Shift')} Sprint</span>
-          <span>${key('E')} Hold to swing</span>
-          <span>${key('Space')} Jump</span>
-          <span>${key('Q')} Dive</span>
-          <span class="roomy">${key('F')} Face checkpoint</span>
+          <span>${key('WASD')} Mover</span>
+          <span>${key('Shift')} Correr</span>
+          <span>${key('E')} Segure para balançar</span>
+          <span>${key('Espaço')} Pular</span>
+          <span>${key('Q')} Mergulhar</span>
+          <span class="roomy">${key('F')} Mirar no ponto</span>
           <span class="menu-key">${key('Esc')} Menu</span>
         </div>
         <div class="gamepad">
-          <span>${key('A')} Jump</span>
-          <span>${key('RT')} Hold to swing</span>
-          <span class="menu-key">${key('Menu')} <i>for</i> Restart</span>
+          <span>${key('A')} Pular</span>
+          <span>${key('RT')} Segure para balançar</span>
+          <span class="menu-key">${key('Menu')} <i>para</i> reiniciar</span>
         </div>
       </div>
       <div class="pad">
         <div class="stick" aria-hidden="true">${ring}<i></i></div>
-        ${touch('jump','Jump')}${touch('dive','Dive')}${touch('grip','Hold and drag to swing')}
+        ${touch('jump','Pular')}${touch('dive','Mergulhar')}${touch('grip','Segure e arraste para balançar')}
       </div>
-      <button class="pause" type="button" data-do="togglePause" aria-label="Pause"
+      <button class="pause" type="button" data-do="togglePause" aria-label="Pausar"
               aria-keyshortcuts="P Escape" aria-haspopup="dialog">${ring}${icon('pause')}</button>
+      <div class="air-actions"><button class="stunt" data-do="trick" type="button" hidden>Giro</button></div>
       <output></output>
     </div>
     <dialog class="card" aria-labelledby="pause-title">
@@ -73,20 +74,47 @@ export function overlay(on, state, invoke, canPulse=false) {
   let mode = initial
   let lastSound = state.sound, hidden = state.hide, fade, summit = false, shown = false
   const notice = () => {
-    output.textContent = state.boundary ? 'City limit · Turn back' : ''
+    output.textContent = state.boundary ? 'Limite da cidade · Volte' : ''
   }
   root.classList.add(mode)
   document.body.append(root)
+  get('.settings').insertAdjacentHTML('beforebegin',`
+    <div class="world-tools">
+      <button data-do="freeRoam" type="button">Modo livre</button>
+      <button data-do="world" type="button">Mundo e poderes</button>
+      <button data-do="studio" type="button">Foto e replay</button>
+    </div>`)
+  const start = document.createElement('button')
+  start.type='button'
+  start.className='free-start'
+  start.dataset.do='freeRoam'
+  get('.powers').append(start)
+  const trick=get('.stunt')
+  const warning=document.createElement('small')
+  warning.className='power-status'
+  warning.hidden=true
+  warning.textContent='Usar encerra a corrida'
+  get('.powers').append(warning)
+  const setText=(node,value)=>{if(node.textContent!==value)node.textContent=value}
+  function worldState(game){
+    const {race,motor}=game
+    const free=race.roaming
+    warning.hidden=race.state!=='run'||!wheel.command
+    setText(get('.world-tools button'),free?'Ir à corrida':'Modo livre')
+    start.hidden=free||race.state!=='ready'
+    if(!start.hidden)setText(start,mode==='keys'?'Modo livre · L':'Modo livre')
+    trick.hidden=mode!=='touch'||motor.action.mode!=='air'||!!motor.action.anchor
+  }
   const status = document.createElement('small')
   status.className = 'power-status'
   get('.powers').append(status)
-  const wheel = powerWheel(on, root, (name,event)=>invoke(name,event))
+  const wheel = powerWheel(on, root)
   let lastPowers
 
   function powers(system) {
     lastPowers=system
     const active = system?.active
-    wheel.update(active)
+    wheel.update(system)
     const message = system?.notice ||
       (active?.has('rewind') ? `Rebobinando · ${Math.ceil(system.seconds || 0)} s` :
         system?.orbit === 'apex' ? 'Órbita · Ative outra vez para mergulhar' :
@@ -94,6 +122,8 @@ export function overlay(on, state, invoke, canPulse=false) {
         system?.orbit === 'dive' ? 'Em mergulho' :
         system?.portals === 1 ? 'Marque o segundo portal' :
         system?.portals === 2 ? 'Atravesse um portal para viajar' :
+        active?.has('energy')&&active?.has('rush')&&active?.has('flight') ? 'Cometa · impulso de plasma' :
+        active?.has('phase')&&active?.has('flight') ? 'Voo espectral' :
         active?.has('flight') || state.flight
           ? mode==='touch'?'Pulo ↑  Mergulho ↓':mode==='controller'?'A ↑  B ↓':'Espaço ↑  Q ↓'
           : active?.has('rush') || state.rush ? 'Tempo ×0,025' : '')
@@ -139,12 +169,13 @@ export function overlay(on, state, invoke, canPulse=false) {
     }
     arrange()
   }
-  function openPanel(from = 'menu') {
-    if (!extra) return
+  function openPanel(from = 'menu', item=extra) {
+    if (!item) return
     origin = from
     panel.replaceChildren()
     view('panel')
-    extra.open(panel, back)
+    item.open(panel, back)
+    menu.scrollTop=0
     if (!panel.contains(document.activeElement)) panel.focus({preventScroll:true})
   }
   // Back from the panel to the menu, with the focus on its button. Escape,
@@ -152,7 +183,7 @@ export function overlay(on, state, invoke, canPulse=false) {
   function back() {
     if (panel.hidden || !menu.open) return false
     if (origin === 'race') view('race')
-    else view('menu',entry)
+    else view('menu',origin==='world'?get('[data-do="world"]'):entry)
     swatch()
     return true
   }
@@ -252,7 +283,7 @@ export function overlay(on, state, invoke, canPulse=false) {
       lastSound = sound
       if (!state.paused && !state.hide && !state.boundary) {
         cue.hidden = true
-        output.textContent = lastSound?'Sound on':'Sound off'
+        output.textContent = lastSound?'Som ligado':'Som desligado'
         clearTimeout(fade)
         fade = setTimeout(()=>{ fade=null; notice() },1300)
       }
@@ -331,6 +362,6 @@ export function overlay(on, state, invoke, canPulse=false) {
   }
   update()
   return {pad, update, fullscreen, activity, stick, aim, press, navigate, unplug, dispose, view, offer, openPanel, back, wheel, powers,
-    raceCard, set raceKeys(fn){raceKeys=fn}, set rumbles(fn){rumbles=fn; arrange()},
+    raceCard, worldState, set raceKeys(fn){raceKeys=fn}, set rumbles(fn){rumbles=fn; arrange()},
     get device(){return mode==='controller'?'gamepad':mode==='touch'?'touch':'keyboard'}}
 }

@@ -6,7 +6,7 @@ import {createFiber} from './fiber.js'
 import {constellation} from './constellation.js'
 import {createRoutes} from './routes.js'
 import {canyon} from '../render/canyon.js'
-import {companions} from './companions.js'
+import {weather} from './weather.js'
 
 export const beat=1/60
 
@@ -23,16 +23,28 @@ export function play(ctx,asset,first){
   let actor=build(playing,first?.asset||asset,first?.look)
   scene.add(actor.root)
   const motor=createMotor(ctx)
-  const company=companions(scene,motor)
+  const climate=weather(ctx)
+  const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
   ctx.actor=actor
   ctx.action=motor.action
   const lens=createLens(camera,motor,ctx)
   const fiber=createFiber(ctx)
   const powers=constellation(ctx,motor,lens,fiber)
-  const routes=createRoutes(ctx,company.members)
+  const routes=createRoutes(ctx)
   const shade=canyon(ctx.towers??ctx.shapes,ctx.canyon)
   const standoff=onSigns(ctx)
-  const state={paused:false,paint:true,night:false,summit:false}
+  const state={paused:false,paint:true,night:false,summit:false,sky:'auto',events:false,cinema:true}
+  function configure(prefs){
+    state.sky=prefs.sky
+    state.night=prefs.sky==='night'
+    state.events=prefs.events
+    state.cinema=prefs.cinema
+    if(state.paused){
+      const night=climate.step(cityTime,0,{sky:state.sky,events:state.events,storm:powers.active.has('storm')})
+      u.dusk.value=night
+      u.night.value=night+(1-night)*shade(motor.position,motor.velocity,0)
+    }
+  }
   let frame=0,t=0,twilight=0,origin=0
 
   // Keep player motion and camera response at full rate while the city slows.
@@ -45,9 +57,11 @@ export function play(ctx,asset,first){
     u.focus.value=lens.focus
     u.vision.value=lens.flight
     const key=shade(p,motor.velocity,first?0:beat)
-    const phase=twilight*twilight*(3-2*twilight)
+    const night=climate.step(cityTime,first?0:beat,{sky:state.sky,events:state.events,storm:powers.active.has('storm')})
+    const phase=state.sky==='auto'?twilight*twilight*(3-2*twilight):night
     u.dusk.value=phase
     u.night.value=phase+(1-phase)*key
+    motor.action.activePowers=powers.active
     actor.root.rotation.y=motor.yaw
     actor.update(t,first?0:beat,motor.runSpeed,first,motor.action)
     if(!first&&Math.abs(p.y)<3.1&&actor.feet.contact)
@@ -66,7 +80,7 @@ export function play(ctx,asset,first){
     twilight=+state.night
     routes.reset()
     motor.reset(position,heading,start)
-    company.reset()
+    motor.action.trick=null
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,0))
     lens.reset(view)
     fiber.reset()
@@ -105,7 +119,11 @@ export function play(ctx,asset,first){
     if(input.power==='energy'&&powers.active.has('energy')&&!motor.action.flight)input={...input,flight:true}
     motor.step(cityTime,beat,input,lens.yaw,lens.pitch,rate)
     powers.after(cityTime,beat)
-    company.step(cityTime,beat)
+    const a=motor.action
+    a.trick=input.trick&&a.mode==='air'&&!a.anchor&&!a.wall&&!a.runWall&&!a.dive&&!a.gravity
+      ? Math.abs(input.x)>.35?(input.x<0?'left':'right'):input.y<-.35?'back':'front'
+      : null
+    lens.cinema=state.cinema&&!calm?.matches
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
     // Climbing the face of an awning can carry the body well away
@@ -174,6 +192,6 @@ export function play(ctx,asset,first){
   }
 
   reset()
-  return {lens,powers,get actor(){return actor},get playing(){return playing},swap,motor,step,render,reset,summit,state,listen,race:routes,web:fiber.dye,
+  return {lens,powers,configure,get actor(){return actor},get playing(){return playing},swap,motor,step,render,reset,summit,state,listen,race:routes,web:fiber.dye,
     get t(){return t},get challengeOn(){return routes.active},get finished(){return routes.finished}}
 }

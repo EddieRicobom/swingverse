@@ -4,7 +4,53 @@
   top:calc(var(--top) + 112px);
   display:grid;
   justify-items:end;
-  gap:4px;
+  gap:6px;
+}
+.ink-controls .power-use {
+  min-width:156px;
+  min-height:57px;
+  padding:8px 12px;
+  gap:11px;
+  justify-content:flex-start;
+  text-align:left;
+  color:var(--power);
+  background:linear-gradient(112deg,#261c36f7 60%,color-mix(in srgb,var(--power) 20%,#21162f));
+  border-right:4px solid var(--power);
+  box-shadow:2px 3px 0 #10091ab0,inset 0 0 0 1px #ffe8cb24;
+  transition:background-color .13s,transform .13s;
+}
+.ink-controls .power-use:hover {background:#37274a}
+.ink-controls .power-use:active {transform:scale(.96)}
+.ink-controls .power-use kbd {
+  display:grid;
+  place-content:center;
+  min-width:30px;
+  padding:7px;
+  background:var(--power);
+  color:var(--ink);
+  border:0;
+  font-size:18px;
+}
+.ink-controls.controller .power-use kbd.gamepad {display:grid!important}
+.power-use span {display:grid;gap:2px}
+.power-use small {
+  font:italic 800 13px/1 'Barlow Condensed',sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.power-use strong {
+  color:var(--sheet);
+  font:italic 800 22px/1 'Barlow Condensed',sans-serif;
+  text-transform:uppercase;
+}
+.ink-controls .power-use.is-active {background:var(--power);color:#31223c;border-color:#fff3d8}
+.power-use.is-active strong {color:#171123}
+.ink-controls .power-use.is-active kbd {background:var(--ink);color:var(--power)}
+.ink-controls.touch .power-use {
+  min-width:122px;
+  min-height:54px;
+  justify-content:center;
+  text-align:center;
 }
 .ink-controls .power-launch {
   padding:0 12px;
@@ -62,7 +108,7 @@
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding-inline:clamp(4px,9vw,72px);
+  padding-inline:clamp(4px,5vw,50px);
 }
 .power-wheel h2 {
   font:italic 800 clamp(24px,4vw,35px)/1 'Barlow Condensed',sans-serif;
@@ -75,14 +121,15 @@
   min-height:44px;
   padding:0 10px;
   font-size:13px;
-  text-decoration:underline;
-  text-underline-offset:4px;
+  color:var(--sheet);
+  background:#201b34cf;
+  border:1px solid #ffedcf54;
 }
 .power-dial {
   --hue:186;
   --accent:hsl(var(--hue) 88% 73%);
   position:relative;
-  width:min(100%,max(360px,64dvh),540px);
+  width:min(100%,max(360px,77dvh),540px);
   height:min(80vw,max(260px,72dvh),500px);
   min-height:242px;
   margin:0 auto;
@@ -109,7 +156,7 @@
   pointer-events:none;
   z-index:-2;
   inset:3% 2%;
-  --fill:color-mix(in srgb,var(--ability) 22%,#1e152c);
+  --fill:color-mix(in srgb,var(--ability) 15%,#1e152c);
   background:conic-gradient(from var(--start,0deg),transparent 0deg .8deg,
     color-mix(in srgb,var(--ability) 48%,var(--fill)) .8deg 1.5deg,var(--fill) 1.5deg calc(var(--span,30deg) - 1.5deg),
     color-mix(in srgb,var(--ability) 52%,var(--fill)) calc(var(--span,30deg) - 1.5deg) calc(var(--span,30deg) - .8deg),
@@ -118,7 +165,7 @@
 }
 .power-dial .power-wedge.active {--fill:color-mix(in srgb,var(--ability) 40%,#151026)}
 .power-dial .power-wedge.selected {
-  --fill:color-mix(in srgb,var(--ability) 65%,#201225);
+  --fill:color-mix(in srgb,var(--ability) 86%,#201225);
 }
 .power-wedge::after {
   content:'';
@@ -140,7 +187,7 @@
   max-width:27%;
   color:var(--sheet);
   text-shadow:1px 1px 2px #110b19;
-  font:italic 800 clamp(12px,3.25vw,19px)/1 'Barlow Condensed',sans-serif;
+  font:italic 800 clamp(12px,3.25vw,18px)/1 'Barlow Condensed',sans-serif;
   text-transform:uppercase;
 }
 .power-segment i {
@@ -154,8 +201,8 @@
 }
 .power-segment.active i {display:block}
 .ink-controls .power-segment.selected {
-  color:#fff9ec;
-  text-shadow:0 1px 2px #12081e,0 0 3px #12081e;
+  color:#170f26;
+  text-shadow:none;
   z-index:1;
 }
 .ink-controls .power-segment:focus-visible {outline:none}
@@ -170,10 +217,20 @@
   justify-items:center;
   gap:6px;
   text-align:center;
-  padding:10px 14%;
+  padding:8px 8%;
   background:radial-gradient(ellipse,#321c43,#181224 75%);
   box-shadow:inset 0 0 37px #160d20,0 0 0 5px #100a19a1;
   border:1px solid hsl(var(--hue) 76% 78% / .6);
+}
+.power-hub small {
+  font:italic 800 13px/1 'Barlow Condensed',sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  color:var(--sheet);
+}
+.ink-controls .power-segment[aria-pressed="true"] span {
+  border-bottom:2px solid currentColor;
+  padding-bottom:2px;
 }
 .power-hub b {
   color:var(--accent);
@@ -195,8 +252,20 @@
   color:#ffedcfc9;
 }
 .power-wheel footer span {margin:0 .4ch;color:var(--sun)}
+.power-wheel footer b {color:var(--sun)}
+.ink-controls:not(.touch) .touch-help {display:none}
+.ink-controls .power-wheel footer {font-size:clamp(12px,3vw,15px)}
+@media (min-height:660px) {
+  .ink-controls.touch .power-use {
+    position:fixed;
+    right:calc(var(--right) + clamp(18px,5vw,60px));
+    bottom:calc(var(--bottom) + clamp(20px,6vh,64px) + 248px);
+  }
+}
 @media (max-width:420px) {
-  .power-dial {width:96%;height:min(88vw,68dvh)}
+  .power-dial {width:100%;height:min(88vw,68dvh)}
+  .power-hub small {font-size:11px}
+  .power-hub b {font-size:clamp(15px,4.5vw,18px)}
   .power-hub {padding-inline:7%}
 }
 @media (max-width:360px) {
@@ -207,7 +276,15 @@
   .ink-controls .powers {right:calc(var(--right) + 72px);top:calc(var(--top) + 60px)}
   .power-dial {height:min(67dvh,345px);min-height:176px;width:min(95%,470px)}
   .ink-controls .power-segment {min-height:32px;max-width:22%;font-size:14px}
-  .power-hub {gap:3px;padding-inline:10%}
+  .power-hub {gap:3px;padding-inline:6%}
+  .power-hub small {font-size:11px}
+  .ink-controls.touch .power-use {
+    position:fixed;
+    right:calc(var(--right) + clamp(18px,5vw,60px) + 156px);
+    bottom:calc(var(--bottom) + 23px);
+    min-height:48px;
+  }
+  .ink-controls .power-use strong {font-size:18px}
   .power-hub b {font-size:21px}
   .power-hub p {font-size:12px}
 }

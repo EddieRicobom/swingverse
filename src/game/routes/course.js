@@ -12,7 +12,7 @@ export const physics = '2.6'
 // from when it was made from the physics version; it no longer follows it,
 // so every board and stored best stays where it is.
 export const version = 'loop-15-p2.5'
-export const title = 'Summit Run'
+export const title = 'Corrida do Cume'
 // North on the race map, a direction on the ground (x, z).
 export const north = [0,1]
 
@@ -53,7 +53,7 @@ export const rings = [
   [444,15,-685,13,S]
 ]
 
-export const legs = [['The Drop',1],['The Water',3],['West Side',5],['Downtown',11],['The Bridge',rings.length-1]]
+export const legs = [['Queda',1],['Rio',3],['West Side',5],['Downtown',11],['Ponte',rings.length-1]]
   .map(([name,end])=>({name,end}))
 
 export const windows = {novice:[60,90],expert:[40,50]}

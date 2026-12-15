@@ -20,7 +20,7 @@ export const members=[
   ['vec3','sun'],['float','solar_skew'],
   ['vec3','frameEye'],['int','lightCount'],
   ['vec2','mist'],['int','solar_active'],['bool','solar_low'],
-  ['bool','solar_expanded']
+  ['bool','solar_expanded'],['vec4','cityWeather'],['vec4','sonicWave']
 ]
 // The view of the pass being drawn, under the names the renderer gives it.
 const view={projectionMatrix:'frameProjection',viewMatrix:'frameView',cameraPosition:'frameEye'}

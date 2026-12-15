@@ -1434,6 +1434,18 @@ export function acrobat({rig,root,uniforms}) {
       castSpan=max(castSpan,.61*recover)
       drawTime=.166+max(.098*arrest,.055*fast)
     }
+    // A deliberate turn uses the same pelvis rotation, tuck and landing
+    // recovery as a release, without changing the flight trajectory.
+    if(!reset && action.trick && !trick && !somersault && action.mode==='air' &&
+        action.clearance>3 && roomFor(action,.66)){
+      const side=action.trick==='left'?-1:action.trick==='right'?1:0
+      trick=side?'barrel':action.trick
+      trickSide=side || flips[trick].side
+      trickSpan=side?.54:flips[trick].span
+      trickTime=.0001
+      if(side)trickAxis.set(0,0,1)
+      else trickAxis.copy(X)
+    }
     riding=hoist
     if(reset || !mode) {
       elapsed=1
@@ -1498,7 +1510,6 @@ export function acrobat({rig,root,uniforms}) {
       trick=null
       gravityRun(dt,firstGravity||reset,v,action.gravity)
     } else if(action.flight || action.phase || action.orbit==='apex'){
-      trick=null
       soar(t,v)
     } else if(mode==='swim') {
       const expression=swim(t,dt,reset||change,v,bank,action)

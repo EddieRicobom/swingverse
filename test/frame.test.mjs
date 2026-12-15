@@ -35,7 +35,9 @@ test('the block is laid out by the std140 rules',()=>{
   assert.equal(at.lightCount,556)
   assert.equal(at.mist,560)
   assert.equal(at.solar_expanded,576)
-  assert.equal(size,592)
+  assert.equal(at.cityWeather,592)
+  assert.equal(at.sonicWave,608)
+  assert.equal(size,624)
   for(const f of fields){
     if(['vec3','vec4','mat3','mat4'].includes(f.type))assert.equal(f.offset%16,0,f.name)
     else assert.equal(f.offset%(f.type==='vec2'?8:4),0,f.name)

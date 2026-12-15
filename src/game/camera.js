@@ -366,11 +366,14 @@ export function createLens(camera,motor,ctx={}){
     // On a tall, narrow screen the figure is already small across. Speed
     // opens the lens there but does not also carry the eye away.
     const wide=1-portrait
+    const high=lens.cinema&&(a.flight||a.orbit)?smoothstep(p.y,220,900):0
+    const fast=lens.cinema&&(a.flight||a.rush||a.orbit)?smoothstep(speed,85,360):0
     const follow=zoom+(.98*wide+close*1.31)*flight+.28*quick*wide+.19*portrait+.4*sprint
       -.5*calm+.4*sag*wide
     const drawIn=rush*plunge
     const plungeArm=0.58*drawIn*smoothstep(zoom,2.7,4.38)
     const want=max(zoom-.52*drawIn,follow-min(follow-3.47+1.34*drawIn,1.61+1.26*drawIn)*(.62*rush+.38*plunge))-plungeArm
+      +wide*(high*.92+fast*.57)
     const orbitUp=smoothstep(sight,.34,1.1)
     const seat=swim?water+.15-p.y:.948+.408*(1-orbitUp)+.18*close-.29*flight
     if(a.mode==='land'&&a.age<.018)shock=min(.17,a.impact*.006)
@@ -390,7 +393,7 @@ export function createLens(camera,motor,ctx={}){
       +clamp(lateral*.036,-.79,.79)*flight,7,dt)
     slide=approach(slide,flight*clamp(forward*.012,-.25,.42),7,dt)
     const bank=-.078*flight*clamp(lateral/15,-1,1)+.047*rush*clamp(panRate,-1,1)
-    roll=approach(roll,clamp(bank+.077*load*curl,-.136,.136),6.1,dt)
+    roll=approach(roll,lens.cinema===false?0:clamp(bank+.077*load*curl,-.136,.136),6.1,dt)
     const pivot=1.17+(clamp(height,.77,1.48)-1.17)*smoothstep(arm,.33,1.54)
     chest.copy(p);chest.y+=pivot+(stepHeight-p.y)*walking
     if(swim){
@@ -816,7 +819,7 @@ export function createLens(camera,motor,ctx={}){
     const widen=smoothstep(1-push,.12,.88)*18
     const portraitLens=(1-smoothstep(zoom,1.16,2.97))*(1.-flight)*(1.-portrait)
     const framing=44+15*portrait+flight*7.4+quick*7.2+widen+11.3*rush+1.8*load-7.5*portraitLens+3.3*sprint
-      +4.6*sag+2.6*grab-4.8*calm
+      +4.6*sag+2.6*grab-4.8*calm+3.3*high+5.8*fast
     const fov=instant?framing:approach(camera.fov,framing,8,dt)
     if(abs(camera.fov-fov)>.0001){
       camera.fov=fov

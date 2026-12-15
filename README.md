@@ -37,7 +37,10 @@ Keyboard shortcuts:
 
 | Key | Action |
 | --- | --- |
-| R | Restart on the summit; during a race or on its results card, a clean retry (V works too) |
+| R | Restart on the summit or retry a race |
+| Z | Open the power wheel. Choose with the arrows and equip with Enter. Escape cancels. |
+| V | Use the equipped power. With the mouse captured, left click also works. |
+| G, X, 1–9, 0 | Equip a power without using it. These shortcuts can be reassigned in the pause menu. |
 | Tab | Leaderboard (Tab again to close; Shift+Tab moves between buttons) |
 | F | Face the next checkpoint in a race (T works too) |
 | P or Esc | Pause |

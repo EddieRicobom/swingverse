@@ -9,7 +9,7 @@ export const physics = '2.6'
 // The key of this course's leaderboard and of its best times kept in the
 // browser: its own, apart from the other city's course.
 export const version = 'manhattan-4-p2.6'
-export const title = 'Island Run'
+export const title = 'Corrida da Ilha'
 // North on the race map, a direction on the ground (x, z): up the island,
 // the way maps of it are drawn. True north is 28.95 degrees round from it
 // toward the Hudson, the street grid's bearing (data/island/index.json).
@@ -56,8 +56,8 @@ export const rings = [
 ]
 
 // Each leg's name must fit the timer's label, about 90 px of its type.
-export const legs = [['The Drop',0],['Broadway',2],['Times Square',4],['48th Street',5],['The Slit',7],
-  ['Bryant Park',9],['Herald Square',11],['The Diagonal',15],['Madison Sq',rings.length-1]]
+export const legs = [['Queda',0],['Broadway',2],['Times Square',4],['Rua 48',5],['Fenda',7],
+  ['Bryant Park',9],['Herald Square',11],['Diagonal',15],['Madison Sq',rings.length-1]]
   .map(([name,end])=>({name,end}))
 
 // What the course test's two pilots should take, in seconds: a newcomer

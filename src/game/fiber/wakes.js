@@ -5,6 +5,16 @@ const palette=[
   [[.95,1.5,1.4],[.27,.9,1.5],[.43,.3,1.15]]
 ]
 const core=[1.8,1.65,1.33], ink=[.12,.06,.29]
+const pigments={
+  energy:[[1.9,1.14,.51],[1.53,.28,.08],[.96,.13,.31]],
+  comet:[[2,1.83,.99],[1.97,.49,.1],[1.5,.06,.45]],
+  orbit:[[1.84,1.48,.74],[1.69,.44,.19],[1.21,.23,.53]],
+  phase:[[.85,1.63,1.89],[.46,.74,1.65],[.68,.25,1.3]],
+  gravity:[[1.1,1.35,1.72],[.29,.52,1.8],[.34,.2,.9]],
+  storm:[[.76,1.26,1.7],[.71,.38,1.54],[.27,.34,.87]],
+  vision:[[.75,1.68,.92],[.19,1.11,.68],[.16,.52,.69]],
+  clone:[[1.7,1.24,.28],[1.24,.89,.09],[.98,.47,.12]]
+}
 const count=17
 const vector=()=>new Vector3()
 
@@ -16,9 +26,12 @@ export function wakes(nib){
   let slot=0,frames=0,energy=0
   function reset(){slot=frames=energy=0}
   function draw(t,dt,motor,player){
-    const {rush,flight,velocity}=motor.action
+    const {rush,flight,velocity,phase,orbit,gravity,activePowers}=motor.action
+    const mode=phase?'phase':orbit?'orbit':gravity?.isVector3?'gravity':
+      activePowers?.has('energy')?(rush?'comet':'energy'):activePowers?.has('storm')?'storm':
+      activePowers?.has('vision')?'vision':activePowers?.has('clone')?'clone':null
     const speed=velocity.length()
-    const target=rush||flight?MathUtils.smoothstep(speed,4,flight?29:47):0
+    const target=rush||flight||mode?MathUtils.smoothstep(speed,4,gravity?16:flight?29:47):0
     energy+=(target-energy)*(1-Math.exp(-dt*(target>energy?19:12)))
     if(energy<.015){reset();return}
     forward.copy(velocity).normalize()
@@ -26,7 +39,7 @@ export function wakes(nib){
     up.crossVectors(forward,side).normalize()
     slot=(slot+1)%count
     frames=Math.min(count,frames+1)
-    const colors=palette[+!rush]
+    const colors=pigments[mode]??palette[+!rush]
     for(let i=0;i<4;i++){
       const path=paths[i],sign=i%2?-1:1,foot=i>=2
       const origin=foot?player.feet[i-2]:player.wrists[i]
@@ -39,7 +52,7 @@ export function wakes(nib){
         for(let j=0;j<length;j++){
           const u=j/(length-1),twist=6*u-7*t+i*2.7
           const width=Math.pow(Math.sin(Math.PI*u),.56)*(1.24-u)*energy*(foot?.63:1)
-          const flare=energy*u*(flight?.69:.45)
+          const flare=energy*u*(mode==='comet'?1.13:flight?.69:.45)
           const split=strand===2?1.65:1
           p.copy(path[(slot+count-j)%count])
             .addScaledVector(side,sign*(flare*(.9+.28*Math.cos(twist))*split+.016*strand))

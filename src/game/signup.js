@@ -14,13 +14,13 @@ const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/
 export const longest = 254
 
 export const words = {
-  label:'Get Updates',
-  small:'No spam. Only news about new things I make.',
-  join:'Join',
-  joined:'You’re on the list',
-  invalid:'That email doesn’t look right',
-  busy:'Too many tries, wait a minute',
-  failed:'Couldn’t sign you up, try again'
+  label:'Receba novidades',
+  small:'Receba notícias sobre meus novos projetos.',
+  join:'Inscrever-se',
+  joined:'Você está na lista',
+  invalid:'Confira o endereço de e-mail',
+  busy:'Muitas tentativas. Aguarde um minuto',
+  failed:'Não foi possível inscrever você. Tente novamente'
 }
 
 // The address to send, trimmed and in lower case, or null when it is
@@ -92,7 +92,7 @@ export function form(source,{post}={}) {
     <label for="${id}">${words.label}</label>
     <div class="join">
       <input id="${id}" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off"
-             autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="${longest}" placeholder="Email address">
+             autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="${longest}" placeholder="Endereço de e-mail">
       <input class="hp" name="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button type="submit">${words.join}</button>
     </div>

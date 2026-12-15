@@ -23,9 +23,9 @@ const marks = {
 // The author's line at the foot of the pause menu and the race card, with
 // the game's source beside it.
 export const credit = '<small class="credit">'+
-  '<a href="https://eddiericobom.github.io/swingverse/" target="_blank" rel="noopener">Play Swingverse</a>'+
+  '<a href="https://eddiericobom.github.io/swingverse/" target="_blank" rel="noopener">Jogar Swingverse</a>'+
   '<span class="dot" aria-hidden="true">·</span>'+
-  '<a href="https://github.com/EddieRicobom/swingverse" target="_blank" rel="noopener">Code on GitHub</a></small>'
+  '<a href="https://github.com/EddieRicobom/swingverse" target="_blank" rel="noopener">Código no GitHub</a></small>'
 
 export const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24">'+marks[name]+'</svg>'
 

@@ -114,8 +114,8 @@ test('pill: shown from 100 players, and read aloud as a way to the board',()=>{
   assert.equal(floor,100)
   for(const n of [null,undefined,0,99,NaN,99.5,'150',-1])assert.equal(worth(n),false,String(n))
   for(const n of [100,187,12345])assert.equal(worth(n),true)
-  assert.equal(spoken(187),'187 playing now, open leaderboard')
-  assert.equal(spoken(1234),'1,234 playing now, open leaderboard')
+  assert.equal(spoken(187),'187 pessoas jogando agora. Abrir ranking')
+  assert.equal(spoken(1234),'1.234 pessoas jogando agora. Abrir ranking')
 })
 
 test('pill: the count, or nothing when it cannot be had',async()=>{

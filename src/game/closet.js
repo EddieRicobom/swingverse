@@ -10,7 +10,7 @@ export const closetKey = 'swing-character'
 // Hundredths of a second, as the race keeps time: 1:30.00.
 export const goldTime = 9000
 // What a locked set asks for, in words.
-export const asks = {finish:'Finish the race', gold:'Finish under 1:30'}
+export const asks = {finish:'Conclua a corrida', gold:'Conclua em menos de 1:30'}
 
 // What a best time earns. `best` is in hundredths, or null without a finish.
 export function earned(best) {

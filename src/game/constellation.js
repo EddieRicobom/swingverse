@@ -58,7 +58,7 @@ export function constellation(ctx,motor,lens,fiber){
     if(active.has('rewind')){
       const row=track.tape.at(1)
       if(row&&motor.restore(row,row.time)){
-        track.tape.back()
+          track.rewind(active.has('clone'))
         track.restore(row)
         lens.reset({yaw:row.view,pitch:row.pitch,zoom:lens.arm})
         resuming=true
@@ -69,6 +69,7 @@ export function constellation(ctx,motor,lens,fiber){
     }
     if(resuming){
       resuming=false
+      if(active.has('clone'))say('O clone segue seu trajeto anterior')
       cut()
       ctx.actor.update(t,0,motor.runSpeed,true,action)
     }
@@ -99,6 +100,7 @@ export function constellation(ctx,motor,lens,fiber){
     air.update(dt,active,rewinding?null:action.boom,trigger)
   }
   return {active,reset,change,before,after,display,preview:gates.preview,
+    get track(){return track},get effects(){return air.objects()},
     record(time){track.record(motor,lens,time)},
     get notice(){return notice},get portals(){return gates.count},
     get seconds(){return track.tape.seconds},get orbit(){return action.orbit}}

@@ -185,7 +185,11 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     const target = (touch ? land(buttons,e.clientX,e.clientY)?.button : e.target.closest('[data-hold]')) ?? canvas
     const source = { target, id, x:e.clientX, y:e.clientY, ox:e.clientX, oy:e.clientY }
     const action = target.dataset.hold
-    if (e.pointerType === 'mouse' && (captured() || action)) return
+    if (e.pointerType === 'mouse' && captured()) {
+      if (e.button===0 && ui.wheel?.command) invoke('usePower')
+      return
+    }
+    if (e.pointerType === 'mouse' && action) return
     if (action) {
       if (action === 'grip') {
         if (swing) return

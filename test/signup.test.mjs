@@ -42,11 +42,11 @@ test('each answer has its own words, and nothing else gets more than the general
     assert.equal(await result(answer(status,data)),'failed',status+' '+JSON.stringify(data))
   // A network failure or a request the browser blocks.
   assert.equal(await result(async()=>{throw new TypeError('Failed to fetch')}),'failed')
-  assert.equal(words.joined,'You’re on the list')
-  assert.equal(words.invalid,'That email doesn’t look right')
-  assert.equal(words.busy,'Too many tries, wait a minute')
-  assert.equal(words.failed,'Couldn’t sign you up, try again')
-  assert.equal(words.label,'Get Updates')
+  assert.equal(words.joined,'Você está na lista')
+  assert.equal(words.invalid,'Confira o endereço de e-mail')
+  assert.equal(words.busy,'Muitas tentativas. Aguarde um minuto')
+  assert.equal(words.failed,'Não foi possível inscrever você. Tente novamente')
+  assert.equal(words.label,'Receba novidades')
   // One plain cross-origin POST: JSON, no credentials, no other headers.
   const {path,init}=sent[0]
   assert.equal(path,url)

@@ -2,10 +2,12 @@ import { overlay } from './input/overlay.js'
 import { pointers } from './input/pointers.js'
 import { gamepad } from './input/gamepad.js'
 import { abilities } from './input/power-wheel.js'
+import { favoriteKeys, defaultKeys, commands } from './preferences.js'
 
 const shortcuts = {
-  KeyG:'flight', KeyX:'rush', KeyZ:'wheel', KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
-  KeyR:'reset', KeyV:'reset', KeyF:'face', KeyT:'face', KeyH:'hide'
+  KeyZ:'wheel', KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
+  KeyJ:'trick', KeyL:'freeRoam',
+  KeyR:'reset', KeyV:'usePower', KeyF:'face', KeyT:'face', KeyH:'hide'
 }
 const actions = {
   KeyE:'grip', Space:'jump', KeyQ:'dive', ControlLeft:'dive', ControlRight:'dive'
@@ -14,7 +16,7 @@ const directions = new Set([
   'KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown'
 ])
-const extraPowers = new Set(abilities.slice(2).map(ability=>ability.id))
+const powerIds = new Set(abilities.map(ability=>ability.id))
 
 // A quick tap between simulation steps must still get one full tick, even
 // during frame drops. Overlapping hands/keys count as one continuous hold.
@@ -48,24 +50,41 @@ export function controls(canvas, config) {
   // `assist` and `haptics` are a touch screen's two settings: the view that
   // looks after itself, and the pulse under a pressed button.
   const state = { flight:false, rush:false, paused:false, sound:false, night:false, hide:false, boundary:false, summit:false,
-    board:false, quality:'auto', assist:false, haptics:false }
+    board:false, quality:'auto', sky:'', assist:false, haptics:false }
   // The saved settings, so the first frame does not announce them.
   state.sound = !!config.sound?.on
   state.assist = !!config.assist?.on
   state.haptics = !!config.haptics?.on
   const keys = new Set()
   const toggles = {flight:false,rush:false}
-  let power
+  let power, trick=false, queue=[]
   const jump = button(), grip = button(), dive = button()
   let gripWins = false
   const held = {jump, grip, dive}
   const ui = overlay(on, state, invoke, !!config.haptics?.able)
   const pointer = pointers(on, canvas, state, held, ui, invoke, role=>config.haptics?.tap(role))
+  ui.photo=config.photo
   const pad = gamepad(on, state, held, ui, invoke)
   // The pause menu offers Vibration to a gamepad that can rumble.
   ui.rumbles = pad.haptic
 
+  // Only an explicit use or a saved combination may reach the simulation.
+  function cast(id) {
+    if (Object.hasOwn(toggles,id)) toggles[id]=true
+    else if (powerIds.has(id)) power=id
+  }
+
   function invoke(action, event) {
+    if (config.photo?.open) {
+      if(action==='togglePause')config.photo.close()
+      return
+    }
+    if(action==='trick'){if(!state.paused)trick=true;return}
+    if(action==='favorite'){
+      const target=config.preferences?.favorites[event]
+      if(target&&!state.paused)ui.wheel.favorite(event,target)
+      return
+    }
     if (action === 'wheel') {
       if (state.paused || state.hide) return
       if (ui.wheel.open) return ui.wheel.close()
@@ -74,12 +93,15 @@ export function controls(canvas, config) {
       ui.wheel.show()
       return
     }
-    if (extraPowers.has(action)) {
-      if (!state.paused) power = action
+    if (powerIds.has(action)) {
+      if (!state.paused) ui.wheel.equip(action)
       return
     }
-    if (Object.hasOwn(toggles,action)) {
-      if (!state.paused) toggles[action] = !toggles[action]
+    if(action==='usePower'){
+      if(state.paused||ui.wheel.open)return
+      if(typeof ui.wheel.command==='object'&&ui.wheel.command)queue=commands(config.active(),ui.wheel.comboTarget)
+      else if(ui.wheel.command)cast(ui.wheel.command)
+      else if(!state.hide)invoke('wheel')
       event?.target?.closest?.('button')?.blur()
       return
     }
@@ -101,7 +123,7 @@ export function controls(canvas, config) {
       held[actions[code]]?.set(code, false)
       return
     }
-    if (ui.wheel.open) return
+    if (ui.wheel.open || config.photo?.open) return
     const typing = e.isComposing || e.target.isContentEditable || e.target.matches?.('textarea, input, select')
     // Tab opens and closes the leaderboard. Shift+Tab, and Tab in a text
     // field, still move focus.
@@ -114,7 +136,10 @@ export function controls(canvas, config) {
     // OS shortcuts can swallow keyup, particularly on macOS.
     if (code === 'Tab' || e.metaKey || e.altKey) return reset()
     if (e.defaultPrevented || typing) return
-    const command = shortcuts[code]
+    const index=state.paused?-1:(config.preferences?.keys??defaultKeys).indexOf(code)
+    const favorite=favoriteKeys.indexOf(code)
+    if(favorite>=0&&!state.paused&&!e.ctrlKey&&!e.repeat)return invoke('favorite',favorite)
+    const command = shortcuts[code] || abilities[index]?.id
     if (e.ctrlKey && !code.startsWith('Control') && command) return
     if (code === 'Space' && e.target.matches?.('button')) return
     if (!command && (state.paused || !actions[code] && !directions.has(code))) return
@@ -136,6 +161,8 @@ export function controls(canvas, config) {
     keys.clear()
     toggles.flight = toggles.rush = false
     power = undefined
+    trick=false
+    queue=[]
     grip.reset()
     jump.reset()
     dive.reset()
@@ -149,7 +176,7 @@ export function controls(canvas, config) {
     for (const key in state) {
       if (next[key] === undefined) continue
       // Every option is a switch except the graphics mode, which has a name.
-      const value = key === 'quality' ? next[key] : !!next[key]
+      const value = key === 'quality' || key === 'sky' ? next[key] : !!next[key]
       if (value === state[key]) continue
       state[key] = value
       dirty = true
@@ -175,12 +202,16 @@ export function controls(canvas, config) {
     // dive. Honour the new press before the previous finger lifts.
     if (swing && !gripped) gripWins = true
     else if (plunge && !diving) gripWins = false
+    if(power||toggles.flight||toggles.rush)queue=[]
+    if(queue.length)cast(queue.shift())
+    const turn=trick
+    trick=false
     const {flight,rush} = toggles
     const ability = power
     toggles.flight = toggles.rush = false
     power = undefined
     return {
-      flight,rush,power:ability,
+      flight,rush,power:ability,trick:turn,
       x:x/length, y:y/length,
       walk:keys.has('KeyC'),
       run:keys.has('ShiftLeft') || keys.has('ShiftRight') || pointer.run || pad.run,
@@ -212,7 +243,7 @@ export function controls(canvas, config) {
     ui.dispose()
   }
 
-  return { read, look, reset, sync, menu:ui, rumble:pad.rumble, feel:pad.feel,
+  return { read, look, reset, sync, menu:ui, favorite:i=>invoke('favorite',i), rumble:pad.rumble, feel:pad.feel,
     get choosingPower(){return ui.wheel.open}, powers:ui.powers,
     get device(){return ui.device}, get hide() { return state.hide }, dispose }
 }

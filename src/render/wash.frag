@@ -1,6 +1,7 @@
 uniform float time, wind, paint, night, coverage, cutoff;
 uniform vec3 sun;
 uniform vec4 tone, grade;
+uniform vec4 cityWeather, sonicWave;
 uniform sampler2D strokeSheet;
 #ifdef MEMBRANE
 uniform sampler2D feltWeather;
@@ -97,6 +98,7 @@ void main(){
   float glow=vSurface.y;
   if(k==15&&glow==0.)glow=1.;
   if(glow<0.)glow=-glow*mix(.35,1.,night);
+  if(k==8)glow*=1.-.52*cityWeather.x;
   float spec=finish[k]*(w.a*1.58+.21);
   float glass=k==8?1.:0.;
 #ifdef CARD
@@ -136,13 +138,15 @@ void main(){
   float brightness=bright*exposure;
   // Blue skylight, red brick bounce, the reflected blue of the street.
   vec3 irradiance=mix(vec3(.478,.343,.452),vec3(.54,.713,.876),openSky);
+  irradiance=mix(irradiance,mix(vec3(.57,.61,.73),vec3(.79,.91,1.08),openSky),cityWeather.x);
   irradiance=mix(irradiance,vec3(.212,.246,.505)+vec3(.086,.106,.19)*openSky,night);
   irradiance*=mix(vec3(.768,.779,.897),vec3(1.),above);
   float bounced=clamp(-sunDot*.35+.38,0.,1.);
   vec3 bounce=mix(vec3(.046,.019,.042),vec3(.013,.098,.158),smoothstep(-6.,7.,p.y)*bounced);
   vec3 ambient=base*irradiance+bounce*(.48+base*.7);
-  ambient+=vec3(.064,.009,.026)*max(0.,n.x)*(.52+.48*above)*(1.-night);
+  ambient+=vec3(.064,.009,.026)*max(0.,n.x)*(.52+.48*above)*(1.-night)*(1.-.71*cityWeather.x);
   vec3 sunColor=mix(vec3(.902,.617,.39),vec3(.917,.52,.221),paint);
+  sunColor=mix(sunColor,vec3(1.02,.89,.71),cityWeather.x);
   vec3 direct=brightness*(base+.067)*sunColor;
   float geometric=max(0.,dot(N,normalize(eye+sun)));
   float radial=dot(n,normalize(eye+sun));
@@ -152,7 +156,7 @@ void main(){
   float tap=spec*mix(specular,mix(ribbon*.72,specular,.52)+kiss*.18,paint);
   vec3 skyglaze=vec3(.163,.277,.431)*spec*(.125+openSky+.24*night)*(.38+rim);
   float rose=pow(peak,6.);
-  vec3 solar=vec3(1.56,.767,.34)*bright*max(solid,silk*.82);
+  vec3 solar=mix(vec3(1.56,.767,.34),vec3(1.31,1.12,.89),cityWeather.x)*bright*max(solid,silk*.82);
   vec3 glints=solar*(1.545*tap+rim*rim*(.062+spec*.45+rose*.29));
 #if defined(CARD) && !defined(CARD_TRANSPARENT)
   if(k==8)glints*=smoothstep(.62,1.,mark.a);
@@ -238,16 +242,28 @@ void main(){
     float ember=sunny*4.*shadow*(1.-shadow)*smoothstep(.02,.2,face);
     lit+=grade.y*ember*(base*.55+.2)*vec3(1.35,.22,.06);
   }
+  float shock=0., flex=0.;
+  if(glass>.5 && sonicWave.w>=0. && sonicWave.w<.63 && cityWeather.w>.5){
+    float travel=343.*sonicWave.w;
+    float behind=travel-length(p-sonicWave.xyz);
+    float rim=exp(-abs(behind)/(3.8+.031*travel));
+    shock=rim*(1.-smoothstep(74.,210.,travel));
+    flex=sin(behind*1.17+.91*page.y+.24*page.x)*shock;
+  }
   if(glass>.5&&grade.z>.001&&glow<.3){
     // Dark panes mirror the evening: a hot band toward the sun, blue
     // overhead and the stepped shadow of the block across the street.
     vec3 ray=reflect(-eye,N);
     ray.xy+=(w.rg-.5)*.07;
+    ray.xz+=vec2(N.z,-N.x)*flex*.12;
+    ray.y+=flex*.062;
     vec2 az=ray.xz*inversesqrt(dot(ray.xz,ray.xz)+.0001);
     float west=dot(az,normalize(sun.xz))*.5+.5;
     west*=west;
     vec3 low=mix(mix(vec3(.46,.47,.90),vec3(1.42,.60,.34),west),vec3(.15,.19,.46)+vec3(.34,.10,.05)*west,night);
     vec3 high=mix(vec3(.20,.24,.58),vec3(.05,.07,.21),night);
+    low=mix(low,vec3(.55,.70,.9),cityWeather.x);
+    high=mix(high,vec3(.29,.48,.79),cityWeather.x);
     float steps=floor(atan(ray.x,ray.z)*7.+floor(p.y*.035)*1.7);
     float skyline=-.1+.2*fract(sin(steps*12.9898)*43758.5453);
     vec3 mirror=mix(low,high,smoothstep(.02,.62,ray.y));
@@ -286,10 +302,40 @@ void main(){
   lit*=grip;
   lit=mix(lit,base*max(1.,glow),clamp(glow,0.,1.));
   /* finish */
+  lit+=shock*(.045+.21*max(0.,flex)+.076*rim)*vec3(.43,.72,1.24);
+  if(k==12&&N.y>.65&&cityWeather.y>.002){
+    // The road already projects the opposite facade into its painted
+    // puddles. Rain joins those pools with a broader film of reflected
+    // skylight and stretches the nearest street lamps across the asphalt.
+    float runoff=smoothstep(.24,.63,.52*w.a+.23*s.g+.25*b.r);
+    #ifdef CARD
+    runoff=max(runoff,smoothstep(.10,.45,1.-mark.a));
+    #endif
+    float drip=sin(p.x*7.7+p.z*16.2-time*6.1)*cityWeather.w*(1.-smoothstep(14.,38.,dist));
+    vec3 mirror=reflect(-eye,normalize(N+vec3((b.r-.5)*.15,0.,(b.g-.5)*.11+.025*drip)));
+    float glance=1.-clamp(dot(eye,N),0.,1.);
+    float skyward=smoothstep(.06,.64,mirror.y);
+    vec3 blue=mix(vec3(.071,.114,.234),vec3(.24,.39,.59),cityWeather.x);
+    blue=mix(blue,vec3(.031,.047,.127),night);
+    vec3 gleam=blue*(.66+skyward*.72)+vec3(.65,.46,.39)*pow(max(0.,dot(mirror,sun)),5.)*(1.-night)*.18;
+    if(lightCount>0&&dist<75.){
+      for(int i=0;i<6;i++){
+        if(i>=lightCount)break;
+        vec3 ray=lantern[i].xyz-p;
+        float rz=dot(ray,ray);
+        float cone=max(0.,dot(mirror,ray*inversesqrt(rz+.0001)));
+        float gleaming=pow(cone,19.)/(1.+rz*lantern[i].w*.82);
+        gleam+=flare[i].rgb*flare[i].w*gleaming*(.46+.44*night);
+      }
+      gleam+=lampPool*(.24+.41*glance);
+    }
+    float wet=cityWeather.y*mix(.21,.77,runoff)*(.52+.48*glance);
+    lit=mix(lit,lit*.42+gleam,wet);
+  }
   // A cool shadow on the masonry picks up the same copper as the
   // high windows on the opposite side of the avenue.
   vec3 rooftops=air(max(lit,vec3(.002)),p);
-  float neighborhood=paint*smoothstep(112.,313.,cameraPosition.y)*smoothstep(286.,732.,dist);
+  float neighborhood=paint*smoothstep(112.,313.,cameraPosition.y)*smoothstep(286.,732.,dist)*(1.-.86*cityWeather.x);
   float shadeLift=1.-smoothstep(86.,206.,p.y);
   float blueShift=neighborhood*shadeLift*(smoothstep(-292.,-138.,p.z));
   float warmth=smoothstep(.26,.79,.38+(vTint.r-vTint.b)*1.41+dot(n,sun)*.28);

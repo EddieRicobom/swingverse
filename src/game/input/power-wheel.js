@@ -1,4 +1,5 @@
 import './power-wheel.css'
+import {persistent, favoriteKeys} from '../preferences.js'
 
 // The accent follows each ability around the wheel and into its description.
 export const abilities = [
@@ -10,7 +11,7 @@ export const abilities = [
   {id:'phase', label:'Intangível', title:'Intangibilidade', hint:'Atravesse as construções.', hue:195},
   {id:'orbit', label:'Órbita', title:'Salto orbital', hint:'Dispare para o alto. Ative outra vez para mergulhar.', hue:18},
   {id:'portal', label:'Portais', title:'Portais dimensionais', hint:'Marque dois pontos e atravesse um portal. Ative de novo para fechar.', hue:312},
-  {id:'clone', label:'Clone', title:'Clone temporal', hint:'Crie cópias que repetem seus movimentos recentes.', hue:50},
+  {id:'clone', label:'Clone', title:'Clone temporal', hint:'Crie cópias. Rebobine para ver um clone seguir o trajeto anterior.', hue:50},
   {id:'storm', label:'Tempestade', title:'Controle climático', hint:'Invoque uma tempestade sobre a cidade.', hue:233},
   {id:'energy', label:'Energia', title:'Forma de energia', hint:'Transforme o corpo em plasma e ative o voo.', hue:10},
   {id:'vision', label:'Visão', title:'Visão cósmica', hint:'Revele os contornos e a energia da cidade.', hue:143}
@@ -21,14 +22,18 @@ export const powerWheelMarkup = `
     <button class="power-launch" type="button" data-do="wheel" aria-haspopup="dialog" aria-controls="power-wheel" aria-expanded="false" aria-keyshortcuts="Z">
       <i aria-hidden="true"></i><b>Poderes</b><kbd>Z</kbd><kbd class="gamepad">↑</kbd><span hidden></span>
     </button>
+    <button class="power-use" type="button" data-do="usePower" aria-keyshortcuts="V" hidden>
+      <kbd>V</kbd><kbd class="gamepad">←</kbd>
+      <span aria-live="polite"><small></small><strong></strong></span>
+    </button>
   </div>
-  <dialog class="power-wheel" id="power-wheel" aria-labelledby="power-wheel-title">
-    <header><h2 id="power-wheel-title">Poderes</h2>
+  <dialog class="power-wheel" id="power-wheel" aria-labelledby="power-wheel-title" aria-describedby="power-help">
+    <header><h2 id="power-wheel-title">Equipar poder</h2>
       <button class="power-close" type="button" aria-label="Fechar roda de poderes">Fechar</button>
     </header>
     <div class="power-dial">
       <div class="power-hub" aria-live="polite">
-        <b></b><p></p>
+        <small></small><b></b><p></p>
       </div>
       ${abilities.map(({id,label,title,hue},i)=>{
         const angle=Math.PI*i/6
@@ -40,11 +45,14 @@ export const powerWheelMarkup = `
           </button>`
       }).join('')}
     </div>
-    <footer class="keys">Setas para escolher <span>·</span> Enter para ativar <span>·</span> Z para fechar</footer>
-    <footer class="gamepad">Direcional para escolher <span>·</span> A para ativar <span>·</span> B para fechar</footer>
+    <footer id="power-help">
+      <div class="keys">Setas para escolher <span>·</span> Enter para equipar <span>·</span> <b>V para usar</b></div>
+      <div class="gamepad">Direcional para escolher <span>·</span> A para equipar <span>·</span> <b>← para usar</b></div>
+      <div class="touch-help">Toque para equipar. <b>Use pelo botão no jogo.</b></div>
+    </footer>
   </dialog>`
 
-export function powerWheel(on, root, choose) {
+export function powerWheel(on, root) {
   const dialog=root.querySelector('.power-wheel')
   const launch=root.querySelector('.power-launch')
   const dial=dialog.querySelector('.power-dial')
@@ -53,7 +61,47 @@ export function powerWheel(on, root, choose) {
   const buttons=[...dial.querySelectorAll('button')]
   const wedges=[...dial.querySelectorAll('.power-wedge')]
   const count=launch.querySelector('span')
-  let selection=0, activeSignature=''
+  const use=root.querySelector('.power-use')
+  const tag=use.querySelector('small'), verb=use.querySelector('strong')
+  const preview=description.querySelector('small')
+  let selection=0, equipped=null, activeSignature='', system
+  const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
+  const current=()=>system?.active?.has('rewind')?'rewind':equipped
+  const matches=combo=>persistent.every(key=>!!system?.active?.has(key)===combo.target.includes(key))
+  function paintUse(){
+    const id=current()
+    if(use.hidden!==!id)use.hidden=!id
+    if(!id)return
+    const combo=typeof id==='object'
+    const ability=combo?id:abilities.find(a=>a.id===id)
+    const active=combo?matches(id):!!system?.active?.has(id)
+    const action=combo?(active&&id.target.length?'Desativar':'Aplicar'):useLabel(id,system)
+    const name=combo?ability.label:id
+    if(use.dataset.equipped!==name){
+      use.dataset.equipped=name
+      use.style.setProperty('--power',`hsl(${ability.hue} 87% 74%)`)
+    }
+    use.classList.toggle('is-active',active)
+    const state=id==='portal'&&active?system.portals+'/2':active?'Ativo':'Equipado'
+    write(tag,ability.label+' · '+state)
+    write(verb,action)
+  }
+  function equip(id){
+    use.removeAttribute('title')
+    equipped=id
+    selection=Math.max(0,abilities.findIndex(a=>a.id===id))
+    buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.power===id)))
+    paintUse()
+  }
+  function favorite(i,target){
+    equip({target:[...target],label:'Favorito '+favoriteKeys[i].slice(-1),hue:34})
+    use.title=target.map(id=>abilities.find(a=>a.id===id).label).join(' + ')||'Desligar poderes contínuos'
+  }
+  function confirm(){
+    if(!dialog.open)return
+    equip(abilities[selection].id)
+    close(false)
+  }
   // CSS angles are measured on the screen. Project the dial's equal slices
   // onto that screen so the same label stays centered on a squashed wheel.
   function fitWedges() {
@@ -71,6 +119,9 @@ export function powerWheel(on, root, choose) {
     selection=(next+abilities.length)%abilities.length
     const ability=abilities[selection]
     dial.style.setProperty('--hue',ability.hue)
+    const chosen=ability.id===equipped
+    const active=system?.active?.has(ability.id)
+    preview.textContent=chosen?(active?'Equipado · Ativo':'Equipado'):active?'Ativo · Equipar':'Equipar'
     title.textContent=ability.title
     hint.textContent=root.classList.contains('touch') && ability.touch ||
       root.classList.contains('controller') && ability.id==='flight' && 'A para subir. B para descer.' ||
@@ -84,10 +135,11 @@ export function powerWheel(on, root, choose) {
   }
   function show() {
     if(dialog.open)return
+    const index=Math.max(0,abilities.findIndex(a=>a.id===equipped))
     dialog.showModal()
     fitWedges()
     launch.setAttribute('aria-expanded','true')
-    select(selection,true)
+    select(index,true)
   }
   function close(focus=true) {
     if(!dialog.open)return
@@ -95,7 +147,10 @@ export function powerWheel(on, root, choose) {
     launch.setAttribute('aria-expanded','false')
     if(!focus && document.activeElement===launch)launch.blur()
   }
-  function update(active) {
+  function update(next) {
+    system=next
+    paintUse()
+    const active=system?.active
     const signature=abilities.filter(({id})=>active?.has(id)).map(({id})=>id).join(' ')
     if(signature===activeSignature)return
     activeSignature=signature
@@ -104,7 +159,7 @@ export function powerWheel(on, root, choose) {
       const pressed=enabled.includes(button.dataset.power)
       button.classList.toggle('active',pressed)
       wedges[i].classList.toggle('active',pressed)
-      if(button.dataset.power!=='warp')button.setAttribute('aria-pressed',String(pressed))
+      button.setAttribute('aria-label',abilities[i].title+(pressed?' · Ativo':''))
     }
     count.hidden=!enabled.length
     count.textContent=enabled.length
@@ -129,22 +184,21 @@ export function powerWheel(on, root, choose) {
   })
   on(dialog,'click',e=>{
     if(e.target===dialog || e.target.closest('.power-close'))return close()
+    if(!dial.contains(e.target))return
     const index=sector(e)
     if(index<0)return
     select(index)
-    close(false)
-    choose(abilities[index].id,e)
+    confirm()
   })
   on(dialog,'keydown',e=>{
-    if(e.code==='Enter'&&e.target.closest('.power-segment')){
+    if((e.code==='Enter'||e.code==='Space')&&e.target.closest('.power-segment')){
       e.preventDefault()
-      if(!e.repeat)buttons[selection].click()
+      if(!e.repeat)confirm()
     }else if(e.code==='KeyZ' || e.code==='Escape'){
       e.preventDefault()
       if(!e.repeat)close()
-    }else if(e.code==='Enter' && e.target.closest('.power-segment')){
+    }else if(e.code==='KeyV'){
       e.preventDefault()
-      if(!e.repeat)buttons[selection].click()
     }else if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'].includes(e.code)){
       e.preventDefault()
       const delta=e.code==='ArrowRight'||e.code==='ArrowDown'?1:-1
@@ -153,10 +207,19 @@ export function powerWheel(on, root, choose) {
     e.stopPropagation()
   })
   for(const [index,button] of buttons.entries()){
-    if(button.dataset.power!=='warp')button.setAttribute('aria-pressed','false')
-    on(button,'pointerenter',e=>{if(e.pointerType==='mouse')select(index)})
+    button.setAttribute('aria-pressed','false')
     on(button,'focus',()=>{if(selection!==index)select(index)})
   }
-  return {show,close,update,get open(){return dialog.open},
-    move(delta){select(selection+delta,true)}, activate(){buttons[selection].click()}}
+  return {show,close,update,equip,favorite,confirm,get open(){return dialog.open},
+    get command(){return current()},
+    get comboTarget(){return matches(equipped)?[]:equipped.target},
+    move(delta){select(selection+delta,true)}}
+}
+
+function useLabel(id,system){
+  if(id==='portal')return ['Marcar entrada','Marcar saída','Fechar portais'][system?.portals||0]
+  if(id==='orbit')return system?.orbit==='dive'?'Parar mergulho':system?.orbit?'Mergulhar':'Lançar'
+  if(id==='warp')return 'Saltar'
+  if(id==='rewind')return system?.active?.has(id)?'Parar':'Rebobinar'
+  return system?.active?.has(id)?'Desativar':'Ativar'
 }

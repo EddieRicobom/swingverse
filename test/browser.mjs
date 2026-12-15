@@ -168,7 +168,10 @@ async function checkDelivery(page,main,responses){
 
 // Each person besides Rook has a script of their own, fetched only when chosen,
 // and so is any script only they share, which the page itself never names.
-const people=existsSync(join(out,'people'))?readdirSync(join(out,'people')).filter(f=>f.endsWith('.bin')).map(f=>f.slice(0,-4)):[]
+// Vite emits the lazy modules for all registered characters, including
+// ones whose optional model was not packed in this particular build.
+const {people:cast}=await import('../src/player/people/index.js')
+const people=cast.filter(p=>p.look).map(p=>p.id)
 const own=assets.filter(path=>people.some(id=>path.startsWith('/assets/'+id+'-')))
 const front=readFileSync(join(build,'index.html'),'utf8')
 const shared=assets.filter(path=>path.endsWith('.js')&&!own.includes(path)&&!front.includes(path)&&
@@ -319,7 +322,7 @@ async function trial(page){
   await pause(page)
   await page.locator('.ink-route').waitFor({state:'hidden'})
   assert.equal(await option(page,'board').locator('kbd').textContent(),'Tab')
-  assert.equal(await option(page,'reset').locator('span').textContent(),'Restart')
+  assert.equal(await option(page,'reset').locator('span').textContent(),'Reiniciar')
   // During a run R restarts it: back on the tower, the clock waiting for the ring.
   await press('r')
   await page.waitForFunction(()=>!document.querySelector('dialog').open&&qa.eye[1]>459)
@@ -342,6 +345,7 @@ async function checkShare(){
       const html=await response.text(),tags={}
       for(const [,key,content] of html.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]*)">/g))tags[key]=content
       tags.canonical=html.match(/<link rel="canonical" href="([^"]+)">/)?.[1]
+      assert.match(html,/<html lang="pt-BR">/,path)
       assert.match(html,/<title>swingverse<\/title>/,path)
       return tags
     }
@@ -351,6 +355,7 @@ async function checkShare(){
       'twitter:description','twitter:image:alt'])assert(tags[key],key)
     assert.equal(tags['og:title'],'swingverse')
     assert.equal(tags['og:type'],'website')
+    assert.equal(tags['og:locale'],'pt_BR')
     assert.equal(tags['og:image:width'],'1200')
     assert.equal(tags['og:image:height'],'630')
     assert.equal(tags.canonical,origin+'/')
@@ -404,14 +409,14 @@ async function checkShare(){
     // the tap and while the game plays.
     const full=frame.locator('#open-full')
     const link=()=>full.evaluate(a=>[a.href,a.target,a.rel,a.getAttribute('aria-label')])
-    assert.deepEqual(await link(),[origin+'/','_blank','noopener','Open full game'])
+    assert.deepEqual(await link(),[origin+'/','_blank','noopener','Abrir jogo completo'])
     const script=page.waitForRequest(r=>/^\/assets\/index-[\w-]+\.js$/.test(pathOf(r)))
     await frame.locator('#poster').click()
     await script
     assert.equal(await frame.locator('#poster').count(),0)
     await frame.locator('#dawn-progress').waitFor()
     await frame.locator('.ink-controls').waitFor({state:'attached',timeout:120000})
-    assert.deepEqual(await link(),[origin+'/','_blank','noopener','Open full game'])
+    assert.deepEqual(await link(),[origin+'/','_blank','noopener','Abrir jogo completo'])
     assert(await full.isVisible(),'Full-game link hidden in the game')
     log('Link preview tags, share image, icons and the framed poster passed')
   }finally{
@@ -472,8 +477,8 @@ async function visit(touch){
     // The only links: the author's line in the pause menu and the race card,
     // with the game's source beside it.
     assert.deepEqual(await page.locator('.credit a').evaluateAll(links=>links.map(a=>[a.href,a.target,a.rel,a.textContent])),
-      [0,1].flatMap(()=>[['https://eddiericobom.github.io/swingverse/','_blank','noopener','Play Swingverse'],
-        ['https://github.com/EddieRicobom/swingverse','_blank','noopener','Code on GitHub']]))
+      [0,1].flatMap(()=>[['https://eddiericobom.github.io/swingverse/','_blank','noopener','Jogar Swingverse'],
+        ['https://github.com/EddieRicobom/swingverse','_blank','noopener','Código no GitHub']]))
     assert.doesNotMatch(await page.locator('body').innerText(),/\bundefined\b|\bNaN\b/)
     await page.locator('.ink-controls.'+(touch?'touch':'keys')).waitFor()
     const script=assets.find(p=>p.endsWith('.js')&&front.includes(p))
@@ -485,7 +490,7 @@ async function visit(touch){
     assert(summit[1]>459&&Math.hypot(summit[0]-94,summit[2]-294)<9,
       'Expected first view on the summit, got '+summit)
     // One way back, to the summit. The painted look has no switch.
-    assert.equal(await option(page,'reset').locator('span').textContent(),'Restart')
+    assert.equal(await option(page,'reset').locator('span').textContent(),'Reiniciar')
     assert.equal(await option(page,'reset').locator('kbd').textContent(),'R')
     assert.equal(await page.locator('dialog [data-do="summit"],dialog [data-do="togglePaint"]').count(),0)
     log('Summit start and pause menu passed')
@@ -538,8 +543,8 @@ async function desktop(page,responses){
   // points here as the menu. No panel is offered, so two actions.
   assert.equal(await page.locator('dialog dl,dialog .more').count(),0)
   assert.match(await page.locator('.play .cue .keys').textContent(),/Esc\s*Menu/)
-  assert.doesNotMatch(await page.locator('.play .cue .keys').textContent(),/Restart|to look|Zip|Middle click/)
-  assert.match(await page.locator('.play .cue .keys').textContent(),/F\s*Face checkpoint/)
+  assert.doesNotMatch(await page.locator('.play .cue .keys').textContent(),/Reiniciar|para olhar|Impulso|Botão do meio/)
+  assert.match(await page.locator('.play .cue .keys').textContent(),/F\s*Mirar no ponto/)
   // While paused the strip shows again, below the card and clear of it,
   // without Esc: the card's Resume shows that key. A frame this low has no
   // room for it under the card.
@@ -555,7 +560,7 @@ async function desktop(page,responses){
   // The Character panel is offered from the menu: its entry opens it in the
   // card's place, on the person playing, and Back returns to the entry.
   const entry=page.locator('dialog .actions .entry')
-  assert.equal((await entry.textContent()).trim(),'Character')
+  assert.equal((await entry.textContent()).trim(),'Personagem')
   await entry.click()
   await page.locator('dialog article.panel .outfits').waitFor()
   assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.person),'rook')
@@ -580,7 +585,7 @@ async function desktop(page,responses){
   assert(await page.evaluate(()=>document.activeElement?.classList.contains('entry')),'Back should return to the Character entry')
   // The panel sits just where the menu does, on every screen, upright or on
   // its side: the same width and side, centred the same way, and whole.
-  const placed=()=>page.locator('dialog').evaluate(d=>{
+  const placed=()=>page.locator('dialog[open]').evaluate(d=>{
     const r=d.getBoundingClientRect()
     return {x:r.x,width:r.width,middle:r.y+r.height/2,whole:d.scrollHeight<=d.clientHeight+1}
   })
@@ -661,8 +666,8 @@ async function desktop(page,responses){
   assert(sprint>1.6*normal,'Shift + W should sprint')
   await press('Space')
   await diveAfterJump(page,home[1],()=>keyboard.down('q'),()=>keyboard.up('q'))
-  // V is the same as R.
-  await back('v')
+  // R restarts. V is reserved for the equipped power.
+  await back('r')
   await mouse.move(280,210)
   await mouse.down({button:'right'})
   await mouse.move(480,220)

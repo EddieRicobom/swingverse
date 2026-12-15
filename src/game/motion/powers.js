@@ -98,7 +98,7 @@ export function powerMotion({geo,feet,p,v,action,inside,wind,air,land,waterAt,te
   }
 
   function phaseMove(dt,input,heading,intent){
-    const speed = action.rush ? 110 : input.run ? 45 : 24
+    const speed = action.rush ? (action.flight?150:110) : action.flight ? (input.run?78:38) : input.run ? 45 : 24
     drive.copy(intent).multiplyScalar(speed)
     drive.y = (Number(!!input.jump)-Number(!!input.dive))*speed*.7
     drive.clampLength(0,speed)
@@ -254,11 +254,13 @@ export function powerMotion({geo,feet,p,v,action,inside,wind,air,land,waterAt,te
       if(action.orbit === 'dive')action.orbit = false
       else if(action.orbit)beginDive()
       else if(!action.phase){
+        const launch=action.gravity?.isVector3
+        if(launch)v.addScaledVector(action.gravity,34)
         endGravity()
         action.flight = false
         air()
         action.orbit = 'rise'
-        v.y = 69
+        v.y = launch ? 119 : 69
       }
     }
     if(action.phase){

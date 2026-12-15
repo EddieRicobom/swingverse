@@ -296,10 +296,10 @@ test('the count reads as the top of the board, or every name when they all fit',
   assert.equal(counted(597,50),'Top 50')
   assert.equal(counted(12345,50),'Top 50')
   assert.equal(counted(12345,12),'Top 12')
-  assert.equal(counted(1234,1234),'1,234 players')
-  assert.equal(counted(50,50),'50 players')
-  assert.equal(counted(3,3),'3 players')
-  assert.equal(counted(1,1),'1 player')
+  assert.equal(counted(1234,1234),'1.234 corredores')
+  assert.equal(counted(50,50),'50 corredores')
+  assert.equal(counted(3,3),'3 corredores')
+  assert.equal(counted(1,1),'1 corredor')
   // An empty board, or a server that does not say: nothing.
   for(const none of [0,undefined,null,'597',NaN,-1,2.5])assert.equal(counted(none,0),'')
 })
@@ -431,13 +431,13 @@ test('the Worker recounts on its schedule, and does nothing without a database',
 })
 
 test('the leaderboard\'s top line: every player, in either city, only when the server says',()=>{
-  assert.equal(everyone(107344),'107,344 total players')
-  assert.equal(everyone(1234567),'1,234,567 total players')
-  assert.equal(everyone(2),'2 total players')
-  assert.equal(everyone(1),'1 total player')
+  assert.equal(everyone(107344),'107.344 jogadores no total')
+  assert.equal(everyone(1234567),'1.234.567 jogadores no total')
+  assert.equal(everyone(2),'2 jogadores no total')
+  assert.equal(everyone(1),'1 jogador no total')
   for(const none of [undefined,null,0,-1,2.5,'17573',NaN])assert.equal(everyone(none),'')
   // A board's own line never counts the players: only its names.
-  assert.equal(counted(5,5,17573),'5 players')
+  assert.equal(counted(5,5,17573),'5 corredores')
   assert.equal(counted(492,50,17573),'Top 50')
 })
 

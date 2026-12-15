@@ -20,7 +20,7 @@ export const hold = 4000
 export const least = 1200
 
 export const worth = n => Number.isSafeInteger(n) && n >= floor
-export const spoken = n => n.toLocaleString('en')+' playing now, open leaderboard'
+export const spoken = n => n.toLocaleString('pt-BR')+(n === 1 ? ' pessoa jogando agora' : ' pessoas jogando agora')+'. Abrir ranking'
 
 // The count, or null when it cannot be had: no database, an error, a slow
 // answer or no network.
@@ -312,7 +312,7 @@ export function livePill({open, read = ask, page = document} = {}) {
   sheet.textContent = style
   document.head.append(sheet)
   root.innerHTML = `<span class="chip" aria-hidden="true"><i class="dot"></i>`+
-    `<span class="n"><b></b></span><span class="word">Playing</span></span>`
+    `<span class="n"><b></b></span><span class="word">Online</span></span>`
   const number = root.querySelector('.n'), word = root.querySelector('.word')
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   let count = null, on = false, visible = false, last = 0
@@ -328,13 +328,13 @@ export function livePill({open, read = ask, page = document} = {}) {
 
   // A new number rolls in from below as it rises, from above as it falls.
   function write(n) {
-    const text = n.toLocaleString('en')
+    const text = n.toLocaleString('pt-BR')
     const current = number.querySelector('b:not(.out)')
     if (current.textContent === text) return
     root.setAttribute('aria-label',spoken(n))
     for (const old of number.querySelectorAll('b.out')) old.remove()
     if (!visible || calm.matches || !current.textContent) { current.textContent = text; return }
-    const rise = n > Number(current.textContent.replace(/,/g,'')) ? 1 : -1
+    const rise = n > Number(current.textContent.replace(/\./g,'')) ? 1 : -1
     const next = document.createElement('b')
     next.textContent = text
     next.style.transform = `translateY(${rise*100}%)`
@@ -393,14 +393,14 @@ export function citySwitch({current = mapName, choose = chooseMap} = {}) {
   const here = cities.find(c=>c.name === current) ?? cities[0]
   const root = document.createElement('nav')
   root.className = 'ink-city'
-  root.setAttribute('aria-label','City')
+  root.setAttribute('aria-label','Cidade')
   root.innerHTML = `<button type="button" class="toggle" aria-haspopup="menu" aria-expanded="false">`+
     `<span class="chip"><span class="name"></span>${caret}</span></button>`+
     `<div class="menu" role="menu" hidden>${cities.map(c=>
       `<button type="button" role="menuitemradio" data-city="${c.name}" aria-checked="${c === here}"><span></span>${tick}</button>`).join('')}</div>`
   root.querySelector('.name').textContent = here.label
   for (const c of cities) root.querySelector(`[data-city="${c.name}"] span`).textContent = c.label
-  root.querySelector('.toggle').setAttribute('aria-label','City: '+here.label+', change city')
+  root.querySelector('.toggle').setAttribute('aria-label','Cidade: '+here.label+'. Trocar de cidade')
   const toggle = root.querySelector('.toggle'), menu = root.querySelector('.menu')
   let visible = false
   document.body.append(root)

@@ -1,4 +1,5 @@
 uniform vec4 powerSubject, powerWeather, powerFrame, powerLens;
+uniform vec4 cityWeather;
 
 // Both coordinates are expressed in fractions of screen height.
 vec2 powerAspect(){return vec2(stepSize.y/stepSize.x,1.);}
@@ -101,9 +102,12 @@ float rainInk(vec2 uv,float depth,float layer,float t){
   return drop*smoothstep(range*.56,range,depth)*smoothstep(.22,.8,seed);
 }
 vec3 storm(vec3 c,vec2 uv,vec3 dir,vec3 worldPoint,float z,float grain){
-  float gain=powerWeather.x, flash=powerWeather.y;
+  float manual=powerWeather.x;
+  float altitude=1.-smoothstep(455.,660.,world[3].y);
+  float gain=max(manual,cityWeather.y*.78)*altitude;
+  float flash=powerWeather.y*cityWeather.w*altitude;
   if(gain+flash<.003)return c;
-  float t=powerFrame.z;
+  float t=time*cityWeather.w;
   float air=smoothstep(42.,1650.,z);
   float sky=smoothstep(2900.,6200.,z);
   float horizon=exp(-abs(dir.y+.015)*7.0);
@@ -112,6 +116,7 @@ vec3 storm(vec3 c,vec2 uv,vec3 dir,vec3 worldPoint,float z,float grain){
   float field=.58*powerNoise(cloudUV*2.6)+.28*powerNoise(cloudUV*5.7+6.1)+.14*powerNoise(cloudUV*15.3-17.);
   float ledge=smoothstep(.37,.62,field);
   vec3 color=vec3(.062,.085,.184)+(1.-ledge)*vec3(.28,.326,.408)+horizon*vec3(.08,.11,.18);
+  color=mix(color,color*vec3(.38,.50,.76),night*(1.-manual*.57));
   color+=vec3(.47,.31,.64)*flash*(.4+.6*ledge);
   // A branching bolt is anchored to the same distant cloud as the sky turns.
   if(flash>.012){
@@ -142,35 +147,109 @@ vec3 storm(vec3 c,vec2 uv,vec3 dir,vec3 worldPoint,float z,float grain){
   damp=mix(damp,color,sky*.98);
   damp+=flash*(.23+.46*air)*vec3(.44,.54,.93)*(.42+.47*litness);
   vec2 rainUV=(uv-.5)*powerAspect();
-  float rain=rainInk(rainUV,z,.12,t)*.41+rainInk(rainUV,z,.43,t)*.24+
-    rainInk(rainUV,z,.77,t)*.14;
+  float rain=0.;
+  if(cityWeather.w>.5){
+    rain=rainInk(rainUV,z,.12,t)*.42+rainInk(rainUV,z,.43,t)*.24;
+    #ifndef SHORT_TRACE
+    rain+=rainInk(rainUV,z,.77,t)*.14;
+    #endif
+  }
   damp+=rain*vec3(.41,.70,1.02)*(1.+flash*.8);
   return mix(c,damp,.92*gain);
 }
 
+vec3 streetFog(vec3 city,vec3 eye,vec3 dir,float reach){
+  float fog=cityWeather.z*(1.-smoothstep(500.,730.,eye.y));
+  if(fog<.002)return city;
+  // Average the exponential height density over the actual view ray.
+  // A distant roof above the layer crosses less mist than its street.
+  float lengthM=min(reach,3600.);
+  float roof=eye.y+dir.y*lengthM;
+  float spread=abs(eye.y-roof)*.018;
+  float density=exp(-max(0.,min(eye.y,roof)+19.)*.018);
+  density*=spread<.001?1.:(1.-exp(-spread))/spread;
+  float veil=1.-exp(-fog*density*max(0.,lengthM-13.)*.012);
+  vec3 color=mix(vec3(.49,.41,.57),vec3(.57,.65,.72),cityWeather.x);
+  color=mix(color,vec3(.12,.17,.31),night);
+  float highlight=smoothstep(.40,1.02,gray(city));
+  return mix(city,color,.91*veil*(1.-.26*night*highlight)*(1.-.67*actorMask));
+}
+
+const float globeRadius=17500.;
+float orbitalGain(float altitude){return smoothstep(705.,887.,altitude);}
+float horizonDrop(float altitude){
+  return sqrt(max(0.,1.-pow(globeRadius/(globeRadius+altitude+19.),2.)));
+}
+
+vec3 orbitalSky(vec3 city,vec3 eye,vec3 ray,float reach){
+  // The miniature world uses a compressed altitude scale. Let the curved
+  // planet take over where the local city fades into the distance.
+  float orbit=orbitalGain(eye.y)*smoothstep(1550.,3200.,reach)*(1.-actorMask);
+  if(orbit<.002)return city;
+  float eyeRadius=globeRadius+eye.y+19.;
+  float limb=ray.y+horizonDrop(eye.y);
+  float ground=1.-smoothstep(-.002,.002,limb);
+  float atmosphere=exp(-max(limb,0.)*29.+min(limb,0.)*54.);
+  vec3 key=mix(vec3(.14,.54,1.06),vec3(.08,.27,.69),night);
+  vec3 space=vec3(.006,.011,.033)+vec3(.01,.019,.061)*pow(1.-abs(ray.y),4.);
+  if(limb>0.){
+    vec2 chart=vec2(atan(ray.x,-ray.z),asin(ray.y))*146.;
+    vec2 cell=floor(chart);
+    float spark=hash(cell);
+    vec2 point=fract(chart)-vec2(.32+.33*hash(cell+7.),.31+.35*hash(cell+19.));
+    float light=(1.-smoothstep(.038,.13+.1*spark,length(point)))*smoothstep(.92,.999,spark);
+    vec3 pin=mix(vec3(.47,.71,1.27),vec3(1.37,1.01,.68),hash(cell+38.));
+    space+=2.35*light*pin*smoothstep(.004,.045,limb);
+  }
+  vec3 local=mix(vec3(.071,.23,.443),vec3(.022,.056,.147),night);
+  if(ground>.002){
+    float closest=-eyeRadius*ray.y;
+    float chord=sqrt(max(0.,closest*closest-(eyeRadius*eyeRadius-globeRadius*globeRadius)));
+    vec2 site=(eye.xz+ray.xz*(closest-chord))*.00036;
+    float shelf=sin(site.x*2.1+cos(site.y*2.8))+sin(site.y*3.3-site.x*1.4)*.74;
+    float land=smoothstep(.52,.77,shelf);
+    local=mix(local,mix(vec3(.18,.37,.35),vec3(.048,.09,.17),night),land*.64);
+    local+=key*.13*exp(min(0.,limb)*11.);
+  }
+  vec3 planet=mix(space,local,ground)+key*atmosphere*(.49+.2*cityWeather.x);
+  planet+=key*.31*exp(-abs(limb)*112.);
+  return mix(city,planet,orbit);
+}
+
 // Intersect a bank above the towers. March only the visible part of its
 // thickness, so the player can rise through it and see the lit upper deck.
-vec3 cloudDeck(vec3 city,vec3 dir,float reach,float grain){
+vec3 cloudDeck(vec3 city,vec3 dir,float reach){
   vec3 eye=world[3].xyz;
-  float aerial=smoothstep(485.,570.,eye.y);
+  float aerial=smoothstep(425.,536.,eye.y);
+  if(eye.y>705.)aerial*=1.-orbitalGain(eye.y)*smoothstep(-.054,.019,dir.y+horizonDrop(eye.y));
   if(aerial<.001||reach<5.)return city;
-  float up=abs(dir.y)<.0001?.0001:dir.y;
-  vec2 interval=(vec2(565.,680.)-eye.y)/up;
+  float up=abs(dir.y)<.0001?(dir.y<0.?-.0001:.0001):dir.y;
+  vec2 interval=(vec2(550.,711.)-eye.y)/up;
   float start=max(0.,min(interval.x,interval.y));
   float end=min(min(reach,2500.),max(interval.x,interval.y));
   if(end<=start)return city;
-  float stride=(end-start)/7.;
+  #ifdef SHORT_TRACE
+    const int steps=4;
+  #else
+    const int steps=7;
+  #endif
+  float stride=(end-start)/float(steps);
   vec3 clouds=vec3(0.);
   float pass=1.;
-  for(int i=0;i<7;i++){
-    vec3 p=eye+dir*(start+(float(i)+.44+.12*grain)*stride);
-    float h=(p.y-565.)/115.;
-    vec2 uv=(p.xz+vec2(2.1,-1.4)*time)*.0038+h*vec2(.13,.08);
-    float bank=.64*powerNoise(uv)+.25*powerNoise(3.3*uv)+.11*powerNoise(8.8*uv);
-    float d=smoothstep(.44,.69,bank-.61*abs(h-.51));
-    float opacity=1.-exp(-.041*d*min(stride,95.));
-    vec3 top=mix(vec3(1.12,.76,.6),vec3(.54,.64,.91),night);
-    vec3 tint=mix(vec3(.18,.14,.36),top,smoothstep(.21,.86,h));
+  vec3 top=mix(mix(vec3(1.09,.75,.62),vec3(.92,.97,1.12),cityWeather.x),vec3(.40,.50,.78),night);
+  vec3 base=mix(vec3(.26,.19,.39),vec3(.39,.50,.68),cityWeather.x);
+  for(int i=0;i<steps;i++){
+    vec3 p=eye+dir*(start+(float(i)+.5)*stride);
+    float h=(p.y-550.)/161.;
+    vec2 uv=(p.xz+vec2(2.1,-1.4)*time*cityWeather.w)*.0038+h*vec2(.23,.14);
+    float bank=.69*powerNoise(uv)+.31*powerNoise(3.3*uv);
+    #ifndef SHORT_TRACE
+    bank=.89*bank+.11*powerNoise(8.8*uv);
+    #endif
+    float shape=smoothstep(.0,.21,h)*(1.-smoothstep(.72,1.,h));
+    float d=smoothstep(.44,.66,bank)*shape;
+    float opacity=1.-exp(-.031*d*min(stride,115.));
+    vec3 tint=mix(base,top,smoothstep(.27,.88,h))*(.76+.28*bank);
     clouds+=pass*opacity*tint;
     pass*=1.-opacity;
   }
@@ -178,12 +257,15 @@ vec3 cloudDeck(vec3 city,vec3 dir,float reach,float grain){
 }
 
 vec3 powerExposure(vec3 c,vec2 uv,float z,float grain,float dots,float edge,float fold){
-  float activity=dot(powerWeather,vec4(1.))+powerFrame.x+powerFrame.y+powerFrame.w+powerLens.w*powerLens.w;
-  if(activity<.003&&world[3].y<485.)return c;
+  float activity=dot(powerWeather,vec4(1.))+powerFrame.x+powerFrame.y+powerFrame.w+powerLens.w*powerLens.w+cityWeather.y+cityWeather.z;
+  if(activity<.003&&world[3].y<425.)return c;
   vec3 q=(invProj*vec4(uv*2.-1.,0.,1.)).xyz;
   vec3 dir=normalize(mat3(world)*q);
   vec3 worldPoint=(world*vec4(q*z,1.)).xyz;
-  c=cloudDeck(c,dir,z*length(q),grain);
+  float reachM=z*length(q);
+  c=streetFog(c,world[3].xyz,dir,reachM);
+  c=orbitalSky(c,world[3].xyz,dir,reachM);
+  c=cloudDeck(c,dir,reachM);
   c=storm(c,uv,dir,worldPoint,z,grain);
   c=cosmic(c,uv,worldPoint,z,edge,fold,grain);
   vec2 d=(uv-.5)*powerAspect();

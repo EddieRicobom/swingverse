@@ -67,11 +67,11 @@ export function check(raw) {
 }
 
 export const reasons = {
-  short:'Use at least '+shortest+' characters.',
-  long:'Use at most '+longest+' characters.',
-  letters:'Use letters, digits, spaces, _ and - only.',
-  link:'No links or handles. Try another name.',
-  blocked:'Pick another name.'
+  short:'Use pelo menos '+shortest+' caracteres.',
+  long:'Use até '+longest+' caracteres.',
+  letters:'Use apenas letras, números, espaços, _ e -.',
+  link:'Escolha um nome sem links ou @.',
+  blocked:'Escolha outro nome.'
 }
 
 // A name to accept as it stands, for a player who would rather not type.

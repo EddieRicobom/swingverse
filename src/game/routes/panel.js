@@ -21,78 +21,78 @@ const marks = {
 const button = (cls,label,mark,more='')=>`<button type="button" class="${cls}" ${more}>${mark}<span>${label}</span></button>`
 const date = iso=>{
   const d = new Date(iso+'T00:00:00Z')
-  return isNaN(d) ? '' : d.toLocaleDateString('en',{day:'numeric',month:'short',timeZone:'UTC'})
+  return isNaN(d) ? '' : d.toLocaleDateString('pt-BR',{day:'numeric',month:'short',timeZone:'UTC'})
 }
 const place = rank=>rank ? '#'+rank : '#1000+'
 // What the letter wheel on a gamepad turns through. The last is "no letter".
 const wheel = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 _-'
 
 // Each board by name, and after a rank.
-const boards = {day:['Today',' today'],all:['All time',' all time']}
+const boards = {day:['Hoje',' hoje'],all:['Geral',' no geral']}
 // Tabs only when there is more than one board to show.
 const switched = shown.length > 1
 const tabs = cls=>switched ? `
-    <div class="tabs ${cls}" role="tablist" aria-label="Board">
+    <div class="tabs ${cls}" role="tablist" aria-label="Ranking por período">
       ${shown.map((b,i)=>`<button type="button" role="tab" data-tab="${b}" aria-selected="${!i}">${boards[b][0]}</button>`).join('')}
     </div>` : ''
 const panel = switched ? 'tabpanel' : 'region'
 // A tab for each city's board, opening on this one's.
 const places = `
-    <div class="tabs cities" role="tablist" aria-label="City">
+    <div class="tabs cities" role="tablist" aria-label="Cidade">
       ${cities.map(c=>`<button type="button" role="tab" data-city="${c.name}" aria-selected="${c.name === mapName}"></button>`).join('')}
     </div>`
 const markup = title => `
   <section class="results" aria-labelledby="race-title">
     <header>
-      <h2 id="race-title">Finish<small class="where"></small></h2>
-      ${button('trophy','Board',marks.trophy,'data-go="board" aria-label="Leaderboard"')}
+      <h2 id="race-title">Chegada<small class="where"></small></h2>
+      ${button('trophy','Ranking',marks.trophy,'data-go="board" aria-label="Ranking"')}
     </header>
     <div class="clock"><time></time></div>
     <div class="standing" role="status"><span class="place"></span><span class="versus"></span></div>
     <p class="prize" role="status" hidden></p>
-    <ol class="slice" aria-label="Around you on the board" hidden></ol>
+    <ol class="slice" aria-label="Posições próximas à sua no ranking" hidden></ol>
     <form class="who" novalidate hidden>
-      <span class="as">Racing as <b></b></span>
+      <span class="as">Corredor: <b></b></span>
       <input id="race-name" name="name" type="text" maxlength="${longest}" autocomplete="off" autocapitalize="words"
-             autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name on the board" hidden>
-      <button type="button" class="change">Change</button>
-      <button type="submit" class="keep" aria-label="Save name" hidden>${marks.tick}<span>Save</span></button>
+             autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Seu nome no ranking" hidden>
+      <button type="button" class="change">Alterar</button>
+      <button type="submit" class="keep" aria-label="Salvar nome" hidden>${marks.tick}<span>Salvar</span></button>
     </form>
     <div class="say" id="race-say" role="status"></div>
     <footer>
-      <button type="button" class="again" data-do="reset">${icon('reset')}<span>Retry</span><kbd>R</kbd></button>
-      <button type="button" class="roam" data-do="resume">${icon('play')}<span>Free roam</span><kbd>Esc</kbd></button>
+      <button type="button" class="again" data-do="reset">${icon('reset')}<span>Tentar de novo</span><kbd>R</kbd></button>
+      <button type="button" class="roam" data-do="resume">${icon('play')}<span>Modo livre</span><kbd>Esc</kbd></button>
     </footer>
     ${__SIGNUP__ ? '<div class="news"></div>' : ''}
   </section>
   <section class="board" aria-labelledby="board-title" hidden>
     <header>
-      <h2 id="board-title">Leaderboard</h2>
-      ${button('back','Back',marks.back)}
+      <h2 id="board-title">Ranking</h2>
+      ${button('back','Voltar',marks.back)}
     </header>
     <p class="everyone" hidden></p>
     ${places}
     ${tabs('full')}
     <div class="over"><span class="course"></span><span class="count" hidden></span></div>
-    <div class="list" tabindex="0" role="${panel}" aria-label="${title} times">
+    <div class="list" tabindex="0" role="${panel}" aria-label="Tempos em ${title}">
       <ol></ol>
       <div class="state" role="status"></div>
     </div>
     <div class="mine" hidden></div>
-    <div class="unsent" hidden><span></span><button type="button" class="offer">Submit it</button></div>
+    <div class="unsent" hidden><span></span><button type="button" class="offer">Enviar tempo</button></div>
     <form class="rename" novalidate hidden>
-      <span class="as">Racing as <b></b></span>
+      <span class="as">Corredor: <b></b></span>
       <input name="name" type="text" maxlength="${longest}" autocomplete="off" autocapitalize="words"
-             autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Leaderboard name" hidden>
-      <button type="button" class="change">Change</button>
-      <button type="submit" class="keep" hidden>Save</button>
+             autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Nome no ranking" hidden>
+      <button type="button" class="change">Alterar</button>
+      <button type="submit" class="keep" hidden>Salvar</button>
     </form>
   </section>
   ${credit}`
 
-const stale = 'The game has been updated. Reload the page to race for the board. This time is saved on this device.'
-const unreachable = 'Couldn’t reach the leaderboard. Try again'
-const waiting = 'Couldn’t reach the leaderboard. Your time is kept and goes on the board when it’s back.'
+const stale = 'O jogo foi atualizado. Recarregue a página para disputar o ranking. Seu tempo está salvo neste dispositivo.'
+const unreachable = 'Não foi possível acessar o ranking. Tente novamente'
+const waiting = 'O ranking está indisponível. Seu tempo está salvo e será enviado assim que o ranking voltar.'
 const today = ()=>new Date().toISOString().slice(0,10)
 const pause = ms=>new Promise(go=>setTimeout(go,ms))
 
@@ -133,7 +133,7 @@ export function racePanel({host,board,view,device,outfits}) {
     const li = document.createElement('li')
     if (own) li.className = entry.would ? 'own would' : 'own'
     li.append(cell('rank',rank),cell('name',entry.name),cell('time',time(entry.time)),
-      cell('date',entry.would ? 'this run' : date(entry.date)))
+      cell('date',entry.would ? 'esta corrida' : date(entry.date)))
     return li
   }
 
@@ -199,7 +199,7 @@ export function racePanel({host,board,view,device,outfits}) {
       text = shown.filter(b=>board.own[b]).map(b=>place(data && placed(b).rank || board.own[b].rank)+boards[b][1]).join('  ·  ')
       tone = 'rank'
     } else if (on && !refused && !result.refused) {
-      text = result.failed ? 'Not on the board yet' : 'Sending…'
+      text = result.failed ? 'Ainda fora do ranking' : 'Enviando…'
       tone = 'wait'
     }
     spot.textContent = text
@@ -269,7 +269,7 @@ export function racePanel({host,board,view,device,outfits}) {
       names.setAttribute('aria-haspopup','dialog')
       names.onclick = () => outfits()
     }
-    prize.append(mark,(sets.length > 1 ? 'New outfits unlocked: ' : 'New outfit unlocked: '),names)
+    prize.append(mark,(sets.length > 1 ? 'Novos trajes desbloqueados: ' : 'Novo traje desbloqueado: '),names)
   }
 
   function openResults(next,sets=[]) {
@@ -281,7 +281,7 @@ export function racePanel({host,board,view,device,outfits}) {
     origin = 'results'
     clock.textContent = time(result.time)
     const {previous} = result
-    versus.textContent = !previous ? 'First finish' : result.record ? 'New best' : 'Best '+time(previous.at(-1))
+    versus.textContent = !previous ? 'Primeira chegada' : result.record ? 'Novo recorde' : 'Recorde '+time(previous.at(-1))
     versus.className = 'versus'+(previous && result.record ? ' ahead' : '')
     tell('')
     signup?.paint(true)
@@ -328,10 +328,10 @@ export function racePanel({host,board,view,device,outfits}) {
       naming(true)
       tell(reasons[reply.reason] || reasons.blocked,'bad')
     } else if (reply.error === 'sent') {
-      tell('This run is already on the board.')
+      tell('Esta corrida já está no ranking.')
     } else if (reply.error === 'run') {
       result.refused = true
-      tell('The board can’t take this run: the times don’t fit the course. It is saved on this device.','bad')
+      tell('Os tempos desta corrida não são válidos para o ranking. A corrida está salva neste dispositivo.','bad')
     } else if (reply.error === 'version') {
       tell(stale,'bad')
     } else {
@@ -365,7 +365,7 @@ export function racePanel({host,board,view,device,outfits}) {
     const was = board.name
     saving = true
     who.classList.add('busy')
-    tell('Saving…')
+    tell('Salvando…')
     if (current.sending) await current.sending
     let reply
     // A name changed moments after the run went on the board waits a few seconds.
@@ -379,7 +379,7 @@ export function racePanel({host,board,view,device,outfits}) {
     if (current !== result) return
     if (reply.error) {
       tell(reply.error === 'name' ? reasons[reply.reason] || reasons.blocked :
-        reply.error === 'busy' ? 'Just a moment. Try again in a few seconds.' : unreachable+'.','bad')
+        reply.error === 'busy' ? 'Aguarde alguns segundos e tente novamente.' : unreachable+'.','bad')
       field.focus()
       return
     }
@@ -412,12 +412,12 @@ export function racePanel({host,board,view,device,outfits}) {
   // older than the game on the server.
   function empty(node) {
     const old = board.status === 'stale'
-    node.textContent = loading && !old ? 'Loading…' : old ? 'The game has been updated.' : 'Can’t reach the leaderboard right now.'
+    node.textContent = loading && !old ? 'Carregando…' : old ? 'O jogo foi atualizado.' : 'O ranking está indisponível no momento.'
     if (loading && !old) return
     const again = document.createElement('button')
     again.type = 'button'
     again.className = old ? 'refresh' : 'reload'
-    again.textContent = old ? 'Reload the page' : 'Try again'
+    again.textContent = old ? 'Recarregar página' : 'Tentar novamente'
     node.append(' ',again)
   }
 
@@ -447,13 +447,13 @@ export function racePanel({host,board,view,device,outfits}) {
     const got = typeof here === 'object' ? here : null
     over(got?.title,got)
     if (!got) {
-      state.textContent = here === 'down' ? 'Can’t reach the leaderboard right now.' : 'Loading…'
+      state.textContent = here === 'down' ? 'O ranking está indisponível no momento.' : 'Carregando…'
       if (here === 'down') away[city] = null
       return
     }
     const rows = got.boards[tab]?.rows || [], me = board.name && plain(board.name)
     rows.slice(0,50).forEach((r,i)=>list.append(row(i+1,r,me && plain(r.name) === me)))
-    state.textContent = rows.length ? '' : 'No times yet.'
+    state.textContent = rows.length ? '' : 'Nenhum tempo registrado.'
     scroller.scrollTop = 0
   }
 
@@ -471,7 +471,7 @@ export function racePanel({host,board,view,device,outfits}) {
     // A finished run of this visit that is not on the board yet.
     const held = origin === 'menu' ? board.held : null
     unsent.hidden = !held || board.status === 'stale'
-    if (held) unsent.firstChild.textContent = 'Your '+time(held.result.time)+' isn’t on the board yet.'
+    if (held) unsent.firstChild.textContent = 'Seu tempo de '+time(held.result.time)+' ainda não está no ranking.'
     if (!data) {
       empty(state)
       return
@@ -479,12 +479,12 @@ export function racePanel({host,board,view,device,outfits}) {
     const forRun = origin === 'results' ? result : null
     const {rows,at,rank} = placed(tab,forRun)
     rows.slice(0,50).forEach((r,i)=>list.append(row(i+1,r,i === at)))
-    state.textContent = rows.length ? '' : tab === 'day' ? 'No times yet today. Set the first.' : 'No times yet.'
+    state.textContent = rows.length ? '' : tab === 'day' ? 'Seja o primeiro a marcar um tempo hoje.' : 'Nenhum tempo registrado.'
     // Below the rows the board sends, the player's best is pinned under them.
     if (at >= 50 && named && !rows[at].would) {
       const ol = document.createElement('ol')
       ol.append(row(rank ?? '50+',rows[at],true))
-      pinned.append(cell('label','Your best'),ol)
+      pinned.append(cell('label','Seu recorde'),ol)
       pinned.hidden = false
     }
     // Open on the player's row, in the middle of its neighbours; the top is a scroll away.
@@ -556,7 +556,7 @@ export function racePanel({host,board,view,device,outfits}) {
     const reply = await board.rename(picked.name)
     if (reply.error) {
       state.textContent = reply.error === 'name' ? reasons[reply.reason] || reasons.blocked :
-        reply.error === 'busy' ? 'Just a moment. Try again in a few seconds.' : unreachable+'.'
+        reply.error === 'busy' ? 'Aguarde alguns segundos e tente novamente.' : unreachable+'.'
       return
     }
     former.add(plain(was))

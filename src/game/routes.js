@@ -44,7 +44,7 @@ const keyOf = course => 'rook-race-'+course.version
 const none = () => ({reset(){},roam(){},step(){},draw(){},painted(){},poll(){},roaming:true,state:'idle',
   active:false,ready:false,mark:0,finished:false,result:null,frame:null,best:null,target:null})
 
-export function createRoutes(ctx,companions=[]) {
+export function createRoutes(ctx) {
   if (ctx.course === false) return none()
   const { version, legs, rings:plan, facing, margin, start, north } = chosen
   const key = keyOf(chosen)
@@ -59,7 +59,7 @@ export function createRoutes(ctx,companions=[]) {
   })
   // Free roam after a finish: no course at all until a restart.
   // `hint`: the title card is up, from the page's load.
-  const run = {course,legs,state:'idle',hint:true,roaming:false,companions}
+  const run = {course,legs,state:'idle',hint:true,roaming:false}
   // The city's footprints for the map, while its shapes are still here,
   // and where its water is.
   const blocks = footprints(ctx.towers ? around(ctx.towers,plan,start) : ctx.shapes), water = ctx.waterAt

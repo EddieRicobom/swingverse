@@ -15,12 +15,12 @@ export const slots = ['jacket','lining','trousers','shoes']
 // `unlock` names what the race asks for: 'finish', any finish of the race;
 // 'gold', a finish under 1:30.00. A set without one is always there.
 export const outfits = [
-  {id:'dusk', name:'Dusk', jacket:0x21213f, lining:0xed3523, trousers:0x333359, shoes:0xf44828},
-  {id:'tide', name:'Tide', jacket:0x1f6478, lining:0xffc48e, trousers:0x28304a, shoes:0xffb27a},
-  {id:'moss', name:'Moss', jacket:0x5a6e36, lining:0xff6f9a, trousers:0x3a3430, shoes:0xff7aa0},
-  {id:'chalk', name:'Chalk', jacket:0xd6cdc8, lining:0x9a5cff, trousers:0x252a48, shoes:0x9a6cff},
-  {id:'ember', name:'Ember', jacket:0xa4502a, lining:0xffb238, trousers:0x2b2433, shoes:0xffb238, unlock:'finish'},
-  {id:'gold', name:'Gold', jacket:0xc7861a, lining:0x3a1838, trousers:0x1f2038, shoes:0xe9a52a, unlock:'gold'},
+  {id:'dusk', name:'Crepúsculo', jacket:0x21213f, lining:0xed3523, trousers:0x333359, shoes:0xf44828},
+  {id:'tide', name:'Maré', jacket:0x1f6478, lining:0xffc48e, trousers:0x28304a, shoes:0xffb27a},
+  {id:'moss', name:'Musgo', jacket:0x5a6e36, lining:0xff6f9a, trousers:0x3a3430, shoes:0xff7aa0},
+  {id:'chalk', name:'Giz', jacket:0xd6cdc8, lining:0x9a5cff, trousers:0x252a48, shoes:0x9a6cff},
+  {id:'ember', name:'Brasa', jacket:0xa4502a, lining:0xffb238, trousers:0x2b2433, shoes:0xffb238, unlock:'finish'},
+  {id:'gold', name:'Ouro', jacket:0xc7861a, lining:0x3a1838, trousers:0x1f2038, shoes:0xe9a52a, unlock:'gold'},
 ]
 export const dusk = outfits[0]
 export const outfit = id => outfits.find(o=>o.id === id)

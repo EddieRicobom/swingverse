@@ -13,8 +13,8 @@ const button = (action, label, glyph, code='') => `
   </button>`
 
 // A switch that is on or off: lit when on, faded and struck through when off.
-const onOff = (field, on, off) => s => s[field] ? {on:true, value:'On', icon:on} : {on:false, value:'Off', icon:off}
-const title = word => word[0].toUpperCase()+word.slice(1)
+const onOff = (field, on, off) => s => s[field] ? {on:true, value:'Sim', icon:on} : {on:false, value:'Não', icon:off}
+const quality = {auto:'Auto', high:'Alta', low:'Baixa'}
 
 // The settings, in order. Adding one is one entry here: `do` is the action
 // a tap invokes, `name` the short word on it and `label` its full name for
@@ -26,19 +26,19 @@ const title = word => word[0].toUpperCase()+word.slice(1)
 // ('touch', 'keys', 'controller'; all when left out), and `able(device, mode)`
 // false leaves it out where the device cannot do it.
 export const SETTINGS = [
-  {do:'toggleSound', name:'Sound', show:onOff('sound','sound','muted')},
-  {do:'toggleNight', name:'Sky', choice:true,
-    show:s=>({on:!!s.night, value:s.night?'Dusk':'Sunset', icon:s.night?'moon':'sun'})},
-  {do:'quality', name:'Graphics', choice:true, show:s=>({value:title(s.quality||'auto'), icon:'gauge'})},
-  {do:'toggleAssist', name:'Assist', label:'Camera assist', only:['touch'], show:onOff('assist','auto','manual')},
+  {do:'toggleSound', name:'Som', show:onOff('sound','sound','muted')},
+  {do:'toggleNight', name:'Céu', choice:true,
+    show:s=>({on:!!s.night, value:s.sky==='cycle'?'Ciclo':s.sky==='day'?'Dia':s.night?'Noite':'Poente', icon:s.night?'moon':'sun'})},
+  {do:'quality', name:'Gráficos', choice:true, show:s=>({value:quality[s.quality] || quality.auto, icon:'gauge'})},
+  {do:'toggleAssist', name:'Câmera', label:'Assistência de câmera', only:['touch'], show:onOff('assist','auto','manual')},
   // One switch for the phone's pulse and the gamepad's rumble: shown where
   // the phone can vibrate (navigator.vibrate, which an iPhone lacks) or the
   // pad in use can rumble.
-  {do:'toggleHaptics', name:'Vibrate', label:'Vibration', only:['touch','controller'],
+  {do:'toggleHaptics', name:'Vibrar', label:'Vibração', only:['touch','controller'],
     able:(device,mode)=>mode === 'touch' ? device.pulse : device.rumble, show:onOff('haptics','pulse','still')},
   // Fullscreen for a keyboard or a gamepad, where the browser offers it; a
   // phone's own screen needs none.
-  {do:'fullscreen', name:'Fullscreen', only:['keys','controller'], able:device=>device.fullscreen,
+  {do:'fullscreen', name:'Tela cheia', only:['keys','controller'], able:device=>device.fullscreen,
     show:onOff('fullscreen','full','full')}
 ]
 
@@ -65,15 +65,15 @@ export function setting(entry, state, device={}, mode='keys') {
 export function markup({signup=false, state={}, device={}, mode='keys'}={}) {
   return `
         <header>
-          <h2 id="pause-title">Paused</h2>
-          ${button('resume','Resume','play','Esc')}
+          <h2 id="pause-title">Pausa</h2>
+          ${button('resume','Continuar','play','Esc')}
         </header>
         <div class="actions">
-          ${button('reset','Restart','reset','R')}
-          ${button('board','Leaderboard','trophy','Tab')}
+          ${button('reset','Reiniciar','reset','R')}
+          ${button('board','Ranking','trophy','Tab')}
           <button class="entry" type="button" hidden><i class="swatch"></i><span></span></button>
         </div>
-        <div class="settings" role="group" aria-label="Settings">
+        <div class="settings" role="group" aria-label="Configurações">
           ${SETTINGS.map(entry=>setting(entry,state,device,mode)).join('\n          ')}
         </div>
         ${signup ? '<div class="news"></div>' : ''}

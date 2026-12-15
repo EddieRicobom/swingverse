@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <title>swingverse</title>
@@ -11,10 +11,10 @@
 <link rel="stylesheet" href="/src/screen.css">
 </head>
 <body>
-<canvas id="scene" aria-label="Move with WASD, hold Shift to sprint, press Space to jump, hold E to swing, and press Escape for all controls."></canvas>
+<canvas id="scene" aria-label="Use WASD para mover, segure Shift para correr, pressione Espaço para pular, segure E para balançar e pressione Esc para abrir o menu."></canvas>
 <div id="dawn">
   <h1 id="dawn-title">swingverse</h1>
-  <svg viewBox="0 0 256 112" id="dawn-progress" role="progressbar" aria-label="Loading the city"
+  <svg viewBox="0 0 256 112" id="dawn-progress" role="progressbar" aria-label="Carregando a cidade"
        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <defs>
       <linearGradient id="ember" x1="0" y1="0" x2="0" y2="1">
@@ -39,8 +39,8 @@
   </svg>
   <div id="dawn-percent" aria-hidden="true">0%</div>
   <div id="dawn-message" role="status"></div>
-  <button type="button" hidden>Try again</button>
-  <noscript>Enable JavaScript to play.</noscript>
+  <button type="button" hidden>Tentar novamente</button>
+  <noscript>Ative o JavaScript para jogar.</noscript>
 </div>
 <script>
 // The title and the percentage show once their type is ready, or in a

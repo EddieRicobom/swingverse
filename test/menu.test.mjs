@@ -23,8 +23,8 @@ test('the card reads: Resume, the actions, the settings, then Get Updates',()=>{
   assert(at('class="news"') < at('class="credit"'))
   // Restart and the Leaderboard are alike, with their keys.
   const actions = between(html,'class="actions"','class="settings"')
-  assert.match(actions,/data-do="reset"[^>]*aria-keyshortcuts="R"[\s\S]*<span>Restart<\/span><kbd>R<\/kbd>/)
-  assert.match(actions,/data-do="board"[^>]*aria-keyshortcuts="Tab"[\s\S]*<span>Leaderboard<\/span><kbd>Tab<\/kbd>/)
+  assert.match(actions,/data-do="reset"[^>]*aria-keyshortcuts="R"[\s\S]*<span>Reiniciar<\/span><kbd>R<\/kbd>/)
+  assert.match(actions,/data-do="board"[^>]*aria-keyshortcuts="Tab"[\s\S]*<span>Ranking<\/span><kbd>Tab<\/kbd>/)
   // Without SIGNUP=on there is no room for the form.
   assert(!markup({signup:false}).includes('class="news"'))
 })
@@ -41,16 +41,16 @@ test('each setting is a labelled switch that shows its state',()=>{
       assert(look.icon && button.includes('<svg'),entry.do+' has no mark')
       if ('on' in look) assert(button.includes('aria-pressed="'+look.on+'"'),entry.do)
       // A switch says On or Off, and a choice what it is set to.
-      if (!entry.choice) assert.equal(look.value,look.on?'On':'Off',entry.do)
+      if (!entry.choice) assert.equal(look.value,look.on?'Sim':'Não',entry.do)
     }
   }
   const pick = name => SETTINGS.find(s=>s.do === name)
-  assert.equal(pick('toggleNight').show({night:true}).value,'Dusk')
-  assert.equal(pick('toggleNight').show({night:false}).value,'Sunset')
-  assert.deepEqual(['auto','high','low'].map(quality=>pick('quality').show({quality}).value),['Auto','High','Low'])
+  assert.equal(pick('toggleNight').show({night:true}).value,'Noite')
+  assert.equal(pick('toggleNight').show({night:false}).value,'Poente')
+  assert.deepEqual(['auto','high','low'].map(quality=>pick('quality').show({quality}).value),['Auto','Alta','Baixa'])
   assert(!('on' in pick('quality').show({quality:'auto'})),'Graphics is a choice, not a switch')
-  assert.match(setting(pick('quality'),{quality:'low'}),/aria-label="Graphics: Low"/)
-  assert.match(setting(pick('toggleAssist'),{assist:true}),/aria-label="Camera assist" aria-pressed|aria-pressed="true" aria-label="Camera assist"/)
+  assert.match(setting(pick('quality'),{quality:'low'}),/aria-label="Gráficos: Baixa"/)
+  assert.match(setting(pick('toggleAssist'),{assist:true}),/aria-label="Assistência de câmera" aria-pressed|aria-pressed="true" aria-label="Assistência de câmera"/)
 })
 
 test('a setting is one entry in the list',()=>{
@@ -88,11 +88,11 @@ test('each setting shows only to the players it is for, where the device can do 
   assert.deepEqual(SETTINGS.filter(s=>/sound|music|effects/i.test(s.do)).map(s=>s.do),['toggleSound'])
   // What each player is offered with everything the device can do.
   const shown = (mode, device) => SETTINGS.filter(s=>offered(s,mode,device)).map(s=>s.name)
-  assert.deepEqual(shown('touch',everything),['Sound','Sky','Graphics','Assist','Vibrate'])
-  assert.deepEqual(shown('touch',{pulse:false, fullscreen:true}),['Sound','Sky','Graphics','Assist'])
-  assert.deepEqual(shown('keys',{...everything, rumble:true}),['Sound','Sky','Graphics','Fullscreen'])
-  assert.deepEqual(shown('controller',{...everything, rumble:true}),['Sound','Sky','Graphics','Vibrate','Fullscreen'])
-  assert.deepEqual(shown('controller',{...everything, rumble:false}),['Sound','Sky','Graphics','Fullscreen'])
+  assert.deepEqual(shown('touch',everything),['Som','Céu','Gráficos','Câmera','Vibrar'])
+  assert.deepEqual(shown('touch',{pulse:false, fullscreen:true}),['Som','Céu','Gráficos','Câmera'])
+  assert.deepEqual(shown('keys',{...everything, rumble:true}),['Som','Céu','Gráficos','Tela cheia'])
+  assert.deepEqual(shown('controller',{...everything, rumble:true}),['Som','Céu','Gráficos','Vibrar','Tela cheia'])
+  assert.deepEqual(shown('controller',{...everything, rumble:false}),['Som','Céu','Gráficos','Tela cheia'])
   // The card starts as the first player sees it.
   const hidden = (card, name) => new RegExp('data-do="'+name+'"[^>]* hidden>').test(card)
   const keys = markup({state:{}, device:everything, mode:'keys'})
@@ -131,7 +131,7 @@ test('the credit ends the card: the author, and the game\'s source beside it',()
   const line = html.slice(html.indexOf('class="credit"'))
   const links = [...line.matchAll(/<a ([^>]*)>([^<]+)<\/a>/g)].map(([,attrs,text])=>[attrs.match(/href="([^"]+)"/)[1],text,attrs])
   assert.deepEqual(links.map(([href,text])=>[href,text]),
-    [['https://eddiericobom.github.io/swingverse/','Play Swingverse'],['https://github.com/EddieRicobom/swingverse','Code on GitHub']])
+    [['https://eddiericobom.github.io/swingverse/','Jogar Swingverse'],['https://github.com/EddieRicobom/swingverse','Código no GitHub']])
   // Each opens apart from the game, without a hold on it.
   for (const [,,attrs] of links) assert.match(attrs,/target="_blank" rel="noopener"/)
   // The mark between them is not read out.

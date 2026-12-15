@@ -70,7 +70,7 @@ test('cities: a share names the city and the course, and links to the game alone
   assert.equal(share.link,'https://example.com/')
   const words=share.words({time:12345})
   assert.match(words,new RegExp(map.cityName()))
-  assert.match(words,/Summit Run/)
+  assert.match(words,/Corrida do Cume/)
   assert.match(words,/2:03\.45/)
 })
 

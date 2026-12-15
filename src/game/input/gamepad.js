@@ -92,9 +92,20 @@ export function gamepad(on, state, held, ui, invoke) {
     const [x,y,u,v] = g.axes
     const move = scale(x,y,.16), aim = scale(u,v,.14)
     if (move || aim || down) ui.activity('controller')
+    if(ui.photo?.open){
+      if(down&(MENU|B))ui.photo.close()
+      else if(down&A)ui.photo.toggle()
+      else if(down&X)ui.photo.save()
+      else if(down&(LEFT|RIGHT))ui.photo.seek(down&LEFT?-30:30)
+      else if(aim||bits&(LB|RB))ui.photo.adjust(u*aim,v*aim,!!(bits&LB)-!!(bits&RB))
+      return
+    }
     if (ui.wheel?.open) {
       if (down & (MENU|B)) ui.wheel.close()
-      else if (down & A) ui.wheel.activate()
+      else if (down & A) {
+        blocked |= A
+        ui.wheel.confirm()
+      }
       else if (down & (RIGHT|DOWN)) ui.wheel.move(1)
       else if (down & (LEFT|UP)) ui.wheel.move(-1)
       return
@@ -113,6 +124,8 @@ export function gamepad(on, state, held, ui, invoke) {
     }
     // A click of the right stick faces the race's sphere.
     if (down & UP) return invoke('wheel')
+    if (down & LEFT) invoke('usePower')
+    if (down & DOWN) invoke('trick')
     if (down & Y) invoke('flight')
     if (down & X) invoke('rush')
     if (down & RS) invoke('face')

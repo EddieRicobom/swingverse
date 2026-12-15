@@ -305,7 +305,7 @@ async function desktop(){
   if(kind==='ring'){
     await warp([x-nx*20-nz*wide,ry,z-nz*20+nx*wide],[nx*3,0,nz*3])
     await warp([x+nx*6-nz*wide,ry,z+nz*6+nx*wide],[nx*3,0,nz*3])
-    await shows('.note',/^Missed: turn back$/)
+    await shows('.note',/^Ponto perdido\. Volte$/)
   }
   assert.equal((await peek()).mark,2)
   // The arrow at the edge gives the way back and the distance.
@@ -328,7 +328,7 @@ async function desktop(){
   assert.equal((await peek()).race,'run')
   await rest(2.6)
   assert.equal((await peek()).race,'left')
-  await page.waitForFunction(()=>document.querySelector('.ink-route .note').textContent==='Free roam')
+  await page.waitForFunction(()=>document.querySelector('.ink-route .note').textContent==='Modo livre')
   await rest(2.7)
   assert.equal((await peek()).race,'idle')
   await hud('.watch').waitFor({state:'hidden'})
@@ -371,15 +371,15 @@ async function desktop(){
   await run()
   await page.waitForFunction(()=>document.querySelector('dialog').open)
   // The heading, and under it in small type the city and its course.
-  assert.equal(await card('h2').first().evaluate(h=>h.firstChild.textContent),'Finish')
-  assert.equal(await card('h2 .where').first().textContent(),'Sunset City  ·  Summit Run')
+  assert.equal(await card('h2').first().evaluate(h=>h.firstChild.textContent),'Chegada')
+  assert.equal(await card('h2 .where').first().textContent(),'Sunset City  ·  Corrida do Cume')
   const clock=await card('.clock time').textContent()
   assert.match(clock,/^\d:[0-5]\d\.\d\d$/)
-  assert.equal(await card('.versus').textContent(),'First finish')
+  assert.equal(await card('.versus').textContent(),'Primeira chegada')
   // The run goes on the board at once, with no input, under a name picked
   // for a first run, and the name is kept for the next.
   await card('.place.rank').waitFor()
-  assert.equal(await card('.place').textContent(),'#3 all time')
+  assert.equal(await card('.place').textContent(),'#3 no geral')
   const suggested=await card('.who b').textContent()
   assert.match(suggested,/^[A-Z][a-z]+[A-Z][a-z]+$/)
   assert.equal(posts(calls,'/race/start').length,1)
@@ -422,22 +422,22 @@ async function desktop(){
   await field.fill('ab')
   await field.press('Enter')
   await card('.say.bad').waitFor()
-  assert.match(await card('.say').textContent(),/at least 3/)
+  assert.match(await card('.say').textContent(),/pelo menos 3/)
   await field.fill('www site')
   await field.press('Enter')
-  assert.match(await card('.say').textContent(),/No links/)
+  assert.match(await card('.say').textContent(),/sem links/)
   // A word from the list is refused as it is typed, and nothing is sent.
   const turn=t=>t.replace(/[a-z]/gi,c=>{const a=c<'a'?65:97;return String.fromCharCode((c.charCodeAt(0)-a+13)%26+a)})
   await field.fill(turn('Ovt Fuvg'))
   await field.press('Enter')
-  assert.equal(await card('.say').textContent(),'Pick another name.')
+  assert.equal(await card('.say').textContent(),'Escolha outro nome.')
   assert.equal(posts(calls,'/race/name').length,0)
   // A name only the board refuses is said so, and the old name stays.
   sql.prepare("INSERT INTO race_bans (entry) VALUES ('mallory')").run()
   await field.fill('Mallory')
   await field.press('Enter')
   await page.waitForFunction(()=>!document.querySelector('article.race .who.busy')&&
-    document.querySelector('article.race .say').textContent==='Pick another name.')
+    document.querySelector('article.race .say').textContent==='Escolha outro nome.')
   assert.equal(posts(calls,'/race/name').length,1)
   assert.equal(await card('.who b').textContent(),suggested)
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM race_times WHERE name=?").get(suggested).n,2)
@@ -463,7 +463,7 @@ async function desktop(){
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('swing-racer')).name),'Rook One')
   await page.waitForFunction(()=>document.querySelector('article.race .slice li.own .name')?.textContent==='Rook One')
   assert.deepEqual(await card('.slice .name').allTextContents(),['Swift','Wren','Rook One','Kite','Finch'])
-  assert.equal(await card('.place').textContent(),'#3 all time')
+  assert.equal(await card('.place').textContent(),'#3 no geral')
   // No count beside the rank: the card says only where the run stands.
   assert.equal(await card('.standing .of').count(),0)
   // One submit for the run; nothing more was sent for it.
@@ -480,7 +480,7 @@ async function desktop(){
   assert.match(await card('.board .list li.own').innerText(),/^3\s+Rook One/)
   // How many names the board holds, above the list, and nothing counted yet
   // at the top.
-  assert.equal(await card('.board .count').textContent(),'5 players')
+  assert.equal(await card('.board .count').textContent(),'5 corredores')
   assert(await card('.board .everyone').isHidden(),'A total showed with none stored')
   assert.equal(await card('.rename b').textContent(),'Rook One')
   // One board, all time: no tabs, and the list takes the focus.
@@ -495,8 +495,8 @@ async function desktop(){
   await raced(db,sql,17573,2771)
   await card('.back').click()
   await card('.trophy').click()
-  await page.waitForFunction(()=>document.querySelector('article.race .board .everyone').textContent==='20,344 total players')
-  assert.equal(await card('.board .count').textContent(),'5 players')
+  await page.waitForFunction(()=>document.querySelector('article.race .board .everyone').textContent==='20.344 jogadores no total')
+  assert.equal(await card('.board .count').textContent(),'5 corredores')
   assert(await card('.board .everyone').evaluate(e=>{
     const tabs=document.querySelector('article.race .board .tabs.cities')
     return !!(e.compareDocumentPosition(tabs)&Node.DOCUMENT_POSITION_FOLLOWING)&&e.getBoundingClientRect().bottom<=tabs.getBoundingClientRect().top
@@ -543,7 +543,7 @@ async function desktop(){
   await run(1.8)
   const second=await card('.clock time').textContent()
   assert(second<clock,'The second run should be faster: '+second+' after '+clock)
-  assert.equal(await card('.versus').textContent(),'New best')
+  assert.equal(await card('.versus').textContent(),'Novo recorde')
   assert.equal(await card('.who b').textContent(),'Rook Two')
   await card('.place.rank').waitFor()
   assert.equal(stored().length,2)
@@ -561,9 +561,9 @@ async function desktop(){
   await key('r')
   await page.waitForFunction(()=>!document.querySelector('dialog').open)
   await run(2.2)
-  assert.match(await card('.versus').textContent(),/^Best \d:[0-5]\d\.\d\d$/)
+  assert.match(await card('.versus').textContent(),/^Recorde \d:[0-5]\d\.\d\d$/)
   await card('.place.rank').waitFor()
-  assert.equal(await card('.place').textContent(),'#3 all time')
+  assert.equal(await card('.place').textContent(),'#3 no geral')
   // Counted since: still no count beside the rank, and the card still fits
   // a desktop window.
   assert.equal(await card('.standing .of').count(),0)
@@ -668,7 +668,7 @@ async function outage(){
   const {page,run,card,calls,shot,peek}=game
   const key=k=>page.keyboard.press(k)
   const says=pattern=>page.waitForFunction(source=>new RegExp(source).test(document.querySelector('article.race .say').textContent),pattern.source)
-  const kept=/^Couldn’t reach the leaderboard\. Your time is kept and goes on the board when it’s back\.$/
+  const kept=/^O ranking está indisponível\. Seu tempo está salvo e será enviado assim que o ranking voltar\.$/
   const ranked=()=>page.waitForFunction(()=>document.querySelector('article.race .place.rank'),null,{timeout:60000})
   const leaders=page.locator('dialog [data-do="board"]')
   // The first read failed: the menu still offers the board, and opening the
@@ -693,7 +693,7 @@ async function outage(){
   await run()
   await says(kept)
   assert.equal(await card('.say').getAttribute('class'),'say quiet')
-  assert.equal(await card('.place').textContent(),'Not on the board yet')
+  assert.equal(await card('.place').textContent(),'Ainda fora do ranking')
   const name=await card('.who b').textContent()
   assert.match(name,/^[A-Z][a-z]+[A-Z][a-z]+$/)
   assert.equal(await card('.send').count(),0)
@@ -702,7 +702,7 @@ async function outage(){
   env.PLAY=database().db
   env.down=false
   await ranked()
-  assert.equal(await card('.place').textContent(),'#1 all time')
+  assert.equal(await card('.place').textContent(),'#1 no geral')
   assert.equal(await card('.say').textContent(),'')
   await page.waitForFunction(()=>document.querySelector('article.race .slice li.own'))
   assert.deepEqual(await card('.slice .name').allTextContents(),[name])
@@ -741,7 +741,7 @@ async function outage(){
   await key('Escape')
   await leaders.click()
   await card('.unsent').waitFor()
-  assert.equal(await card('.unsent span').textContent(),'Your '+time+' isn’t on the board yet.')
+  assert.equal(await card('.unsent span').textContent(),'Seu tempo de '+time+' ainda não está no ranking.')
   // No count without a board to read it from.
   await card('.board .state .reload').waitFor()
   assert(await card('.board .count').isHidden(),'The count showed without a board')
@@ -768,13 +768,13 @@ async function local(){
   for(const q of ['.who','.slice','.trophy'])assert(await card(q).isHidden(),q+' shown without a database')
   assert.equal(await card('.place').textContent(),'')
   assert.equal(await page.locator('.ink-today').count(),0)
-  assert.equal(await card('.versus').textContent(),'First finish')
+  assert.equal(await card('.versus').textContent(),'Primeira chegada')
   await shot('card-local')
   // Enter retries: Retry has the focus.
   await page.keyboard.press('Enter')
   await page.waitForFunction(()=>!document.querySelector('dialog').open)
   await run(2.2)
-  assert.match(await card('.versus').textContent(),/^Best \d:[0-5]\d\.\d\d$/)
+  assert.match(await card('.versus').textContent(),/^Recorde \d:[0-5]\d\.\d\d$/)
   assert.equal(calls.length,1)
   assert(await page.evaluate(v=>!!localStorage.getItem('rook-race-'+v)&&!localStorage.getItem('swing-racer'),version))
   await game.done()
@@ -815,13 +815,13 @@ async function touch(){
   await run()
   // An empty board: this run is the first on it.
   await card('.place.rank').waitFor()
-  assert.equal(await card('.place').textContent(),'#1 all time')
+  assert.equal(await card('.place').textContent(),'#1 no geral')
   await card('.slice li.own').waitFor()
   // No count beside the rank.
   assert.equal(await card('.standing .of').count(),0)
   // A first finish opens an outfit: one line under the rank, and nothing pushed out.
   await card('.prize').waitFor()
-  assert.match(await card('.prize').textContent(),/^New outfits? unlocked: [A-Z][a-z]+( & [A-Z][a-z]+)?$/)
+  assert.match(await card('.prize').textContent(),/^(Novo traje desbloqueado|Novos trajes desbloqueados): \p{Lu}\p{Ll}+( & \p{Lu}\p{Ll}+)?$/u)
   for(const q of ['.results header','.clock','.standing','.prize','.slice','.who','footer'])await inView(card(q),'Portrait '+q)
   // The whole card fits: neither the page nor the dialog scrolls.
   assert(await page.evaluate(()=>{
@@ -869,7 +869,7 @@ async function touch(){
     log(at,'Get Updates in view; gave way:',gave.join(', ')||'nothing')
   }
   if(form){
-    assert.equal(await card('.news label').textContent(),'Get Updates')
+    assert.equal(await card('.news label').textContent(),'Receba novidades')
     for(const q of ['.news label','#signup-results','.news .signup button','.news small'])await seen(q,'Portrait '+q)
     assert(await fits(),'The results card with Get Updates does not fit a phone held upright')
     assert(await card('.again').evaluate(e=>e===document.activeElement),'Retry should hold the focus')
@@ -892,7 +892,7 @@ async function touch(){
     await page.keyboard.type('Rr')
     assert.equal(await email.inputValue(),'Rr')
     await page.keyboard.press('Enter')
-    assert.equal(await card('.news .said').textContent(),'That email doesn’t look right')
+    assert.equal(await card('.news .said').textContent(),'Confira o endereço de e-mail')
     assert.equal(subscribed.length,0)
     await page.keyboard.press('Escape')
     assert(await page.evaluate(()=>document.querySelector('dialog').open),'Escape in the sign-up field closed the card')
@@ -918,8 +918,8 @@ async function touch(){
     document.querySelector('article.race #race-name').hidden)
   await card('.trophy').tap()
   await card('.board li.own').first().waitFor()
-  assert.equal(await card('.board .everyone').textContent(),'17,574 total players')
-  assert.match(await card('.board .count').textContent(),/^(Top \d+|\d+ players?)$/)
+  assert.equal(await card('.board .everyone').textContent(),'17.574 jogadores no total')
+  assert.match(await card('.board .count').textContent(),/^(Top \d+|\d+ corredor(?:es)?)$/)
   for(const q of ['.board header','.everyone','.count','.list','.list li.own','.rename'])await inView(card(q),'Portrait board '+q)
   await shot('touch-portrait-board')
   await page.setViewportSize({width:844,height:390})
@@ -982,7 +982,7 @@ async function touch(){
     await menuEmail.fill('Thumbs@Example.com')
     await page.locator('.ink-controls article>.news .signup button').tap()
     await page.locator('.ink-controls article>.news .done').waitFor()
-    assert.equal(await page.locator('.ink-controls article>.news .done').textContent(),'You’re on the list')
+    assert.equal(await page.locator('.ink-controls article>.news .done').textContent(),'Você está na lista')
     assert.equal(subscribed.length,1)
     assert.equal(subscribed[0].email,'thumbs@example.com')
     assert.equal(subscribed[0].source,'menu')
@@ -1060,8 +1060,8 @@ async function gamepad(){
   await press(MENU)
   await page.waitForFunction(()=>document.querySelector('dialog').open)
   const label=()=>page.evaluate(()=>document.activeElement?.textContent.trim()||'')
-  for(let i=0;i<16&&await label()!=='Character';i++)await press(RIGHT)
-  assert.equal(await label(),'Character','The D-pad should reach the Character entry')
+  for(let i=0;i<16&&await label()!=='Personagem';i++)await press(RIGHT)
+  assert.equal(await label(),'Personagem','The D-pad should reach the Character entry')
   await press(A)
   await page.locator('article.panel .outfits').waitFor()
   await page.waitForTimeout(400)
@@ -1077,11 +1077,11 @@ async function gamepad(){
     await press(RIGHT)
     assert.equal(await focused(),other)
     await press(A)
-    await page.waitForFunction(()=>/^Playing /.test(document.querySelector('.outfit-say').textContent),null,{timeout:60000})
+    await page.waitForFunction(()=>/^Jogando com /.test(document.querySelector('.outfit-say').textContent),null,{timeout:60000})
     assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('swing-character'))).person,other)
     await press(LEFT)
     await press(A)
-    assert.equal(await say(),'Playing Rook')
+    assert.equal(await say(),'Jogando com Rook')
     assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('swing-character'))).person,undefined)
   }
   await press(DOWN)
@@ -1092,7 +1092,7 @@ async function gamepad(){
   const worn=()=>page.evaluate(()=>document.querySelector('[data-outfit][aria-pressed="true"]').dataset.outfit)
   const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('swing-character')))
   assert.equal(await worn(),'tide')
-  assert.equal(await page.locator('.outfit-say').textContent(),'Wearing Tide')
+  assert.equal(await page.locator('.outfit-say').textContent(),'Traje equipado: Maré')
   assert.equal((await stored()).outfit,'tide')
   assert.equal(await page.evaluate(()=>rook.outfit.id),'tide')
   // The run just finished opened the outfit a finish asks for.
@@ -1104,7 +1104,7 @@ async function gamepad(){
   if(await page.locator('[data-outfit="gold"]').getAttribute('aria-disabled')==='true'){
     await press(A)
     assert.equal(await worn(),'tide','A locked outfit should change nothing')
-    assert.equal(await page.locator('.outfit-say').textContent(),'Gold · Finish under 1:30')
+    assert.equal(await page.locator('.outfit-say').textContent(),'Ouro · Conclua em menos de 1:30')
   }
   await press(DOWN)
   assert.equal(await focused(),'violet')
@@ -1112,13 +1112,13 @@ async function gamepad(){
   assert.equal(await focused(),'mint')
   await press(A)
   assert.equal(await page.locator('[data-web="mint"]').getAttribute('aria-pressed'),'true')
-  assert.equal(await page.locator('.outfit-say').textContent(),'Rope color: Mint')
+  assert.equal(await page.locator('.outfit-say').textContent(),'Cor da teia: Menta')
   assert.equal((await stored()).rope,'mint')
   for(let i=0;i<4;i++)await press(UP)
   assert.equal(await focused(),'back','Up from the people should reach Back')
   await press(B)
   await page.waitForFunction(()=>document.querySelector('article.panel').hidden&&document.querySelector('dialog').open)
-  assert.equal(await label(),'Character','B should return to the entry that opened the panel')
+  assert.equal(await label(),'Personagem','B should return to the entry that opened the panel')
   await press(B)
   await page.waitForFunction(()=>!document.querySelector('dialog').open)
   await game.done()
@@ -1233,12 +1233,12 @@ async function liveDesktop(){
   await pill.settled(page,true)
   // The dot, the number, the word, in the top-right corner, as a real button.
   assert.equal(await page.locator('.ink-live .n b').textContent(),'187')
-  assert.equal(await page.locator('.ink-live .word').textContent(),'Playing')
+  assert.equal(await page.locator('.ink-live .word').textContent(),'Online')
   assert.equal(await page.locator('.ink-live .word').evaluate(e=>getComputedStyle(e).textTransform),'uppercase')
   assert.equal(await page.locator('.ink-live .dot').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 77, 94)')
   assert.equal(await page.locator('.ink-live .n').evaluate(e=>getComputedStyle(e).fontVariantNumeric),'tabular-nums')
   assert.equal(await node.evaluate(e=>e.tagName),'BUTTON')
-  assert.equal(await node.getAttribute('aria-label'),'187 playing now, open leaderboard')
+  assert.equal(await node.getAttribute('aria-label'),'187 pessoas jogando agora. Abrir ranking')
   await shot('live-desktop-load')
   const corner=await inView(chip,'Desktop count'),city=await inView(page.locator('.ink-city .chip'),'Desktop city')
   assert(corner.x+corner.width>1280-30&&corner.y<80,'The count is not at the right edge: '+JSON.stringify(corner))
@@ -1271,7 +1271,7 @@ async function liveDesktop(){
   env.live=203
   await page.waitForFunction(()=>document.querySelector('.ink-live .n b:not(.out)')?.textContent==='203',null,{timeout:asking})
   assert.equal(await page.evaluate(()=>window.seen.rolled),true,'The number changed without rolling')
-  assert.equal(await node.getAttribute('aria-label'),'203 playing now, open leaderboard')
+  assert.equal(await node.getAttribute('aria-label'),'203 pessoas jogando agora. Abrir ranking')
   for(const [w,h] of [[1280,720],[1150,700],[960,540],[520,640],[361,640],[340,600]]){
     await page.setViewportSize({width:w,height:h})
     await game.frames(3)
@@ -1311,7 +1311,7 @@ async function liveDesktop(){
   await pill.settled(page,false)
   env.live=1500
   await pill.settled(page,true)
-  assert.equal(await page.locator('.ink-live .n b:not(.out)').textContent(),'1,500')
+  assert.equal(await page.locator('.ink-live .n b:not(.out)').textContent(),'1.500')
   env.down=true
   await pill.settled(page,false)
   env.down=false

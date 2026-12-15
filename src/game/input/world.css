@@ -1,0 +1,31 @@
+.ink-controls .world-tools,.ink-controls .world-options nav {display:flex;gap:5px;margin:9px 0}
+.ink-controls :is(.world-tools,.world-options nav) button {
+  flex:1;min-width:0;white-space:normal;min-height:44px;padding:4px;
+  color:var(--sheet);background:var(--ink);font:italic 800 17px/1 'Barlow Condensed',sans-serif
+}
+.ink-controls :is(.world-tools,.world-options nav) button:is(:hover,[aria-pressed=true]),
+.ink-controls .world-tools button:first-child {background:var(--sun);color:var(--ink)}
+.ink-controls .world-options section button {
+  width:100%;min-height:44px;white-space:normal;text-align:left;
+  padding:5px 9px;justify-content:space-between;border-bottom:1px solid #201b342b
+}
+.ink-controls .world-options section button:hover {background:#ffbd7547}
+.world-options section b {text-align:right;color:#883645}
+.world-options section div {display:flex;align-items:center}
+.ink-controls .world-options section div button+button {width:auto;color:#883645}
+.world-options p,.world-options small {font-size:14px;line-height:1.28}
+.world-options p {margin:8px 0;color:#603e4b}
+.world-options small {display:block;color:#962f31}
+.ink-controls .world-options h2 {font-size:34px}
+.ink-controls .world-options button:disabled {opacity:.55;cursor:default}
+.ink-controls .world-options section button:focus-visible {background:#ffbd7547}
+.ink-controls .free-start,.ink-controls .stunt {
+  font:italic 800 16px/1 'Barlow Condensed',sans-serif;
+  background:var(--sun);color:var(--ink);box-shadow:2px 3px 0 #10091ab0;
+  padding:7px 12px;min-height:42px
+}
+.ink-controls .stunt {position:absolute;left:calc(var(--left) + 16px);top:calc(var(--top) + 148px)}
+.ink-controls .play .stunt {opacity:.95;color:var(--ink)}
+@media (max-height:520px) {
+  .ink-controls .stunt {top:calc(var(--top) + 112px)}
+}

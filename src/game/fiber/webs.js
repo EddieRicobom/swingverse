@@ -5,12 +5,12 @@
 // they pick another. Every color keeps close to white's brightness, so none
 // goes dim against a lit wall or a dark street.
 export const webs = [
-  {id:'white', name:'White', tint:[1,1,1]},
-  {id:'blue', name:'Blue', tint:[.48,.95,1.6]},
-  {id:'gold', name:'Gold', tint:[1.32,.98,.42]},
+  {id:'white', name:'Branca', tint:[1,1,1]},
+  {id:'blue', name:'Azul', tint:[.48,.95,1.6]},
+  {id:'gold', name:'Dourada', tint:[1.32,.98,.42]},
   {id:'coral', name:'Coral', tint:[1.5,.84,.7]},
-  {id:'mint', name:'Mint', tint:[.7,1.22,.9]},
-  {id:'violet', name:'Violet', tint:[1.18,.86,1.4]},
+  {id:'mint', name:'Menta', tint:[.7,1.22,.9]},
+  {id:'violet', name:'Violeta', tint:[1.18,.86,1.4]},
 ]
 export const web = id => webs.find(r=>r.id === id)
 export const white = webs[0]

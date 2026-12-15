@@ -82,5 +82,5 @@ test('names: every name the game suggests passes',()=>{
 })
 
 test('names: a refused word asks for another name',()=>{
-  assert.equal(reasons.blocked,'Pick another name.')
+  assert.equal(reasons.blocked,'Escolha outro nome.')
 })
