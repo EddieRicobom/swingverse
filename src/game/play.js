@@ -6,6 +6,7 @@ import {createFiber} from './fiber.js'
 import {constellation} from './constellation.js'
 import {createRoutes} from './routes.js'
 import {canyon} from '../render/canyon.js'
+import {companions} from './companions.js'
 
 export const beat=1/60
 
@@ -22,6 +23,7 @@ export function play(ctx,asset,first){
   let actor=build(playing,first?.asset||asset,first?.look)
   scene.add(actor.root)
   const motor=createMotor(ctx)
+  const company=companions(scene,motor)
   ctx.actor=actor
   ctx.action=motor.action
   const lens=createLens(camera,motor,ctx)
@@ -64,6 +66,7 @@ export function play(ctx,asset,first){
     twilight=+state.night
     routes.reset()
     motor.reset(position,heading,start)
+    company.reset()
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,0))
     lens.reset(view)
     fiber.reset()
@@ -102,6 +105,7 @@ export function play(ctx,asset,first){
     if(input.power==='energy'&&powers.active.has('energy')&&!motor.action.flight)input={...input,flight:true}
     motor.step(cityTime,beat,input,lens.yaw,lens.pitch,rate)
     powers.after(cityTime,beat)
+    company.step(cityTime,beat*rate)
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
     // Climbing the face of an awning can carry the body well away
