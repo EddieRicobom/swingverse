@@ -9,16 +9,51 @@ function storage(entries={}) {
   return {getItem:k=>map.has(k)?map.get(k):null, setItem:(k,v)=>map.set(k,String(v)), removeItem:k=>map.delete(k), map}
 }
 
-async function sound(entries) {
+async function sound(entries,options) {
   const before = {localStorage:globalThis.localStorage, document:globalThis.document}
   const store = storage(entries)
   globalThis.localStorage = store
   globalThis.document = {hidden:false, addEventListener(){}}
   try {
     const {createSound} = await import('../src/sound.js')
-    return {sound:createSound(), store, restore:()=>Object.assign(globalThis,before)}
+    return {sound:createSound(options), store, restore:()=>Object.assign(globalThis,before)}
   } catch (e) { Object.assign(globalThis,before); throw e }
 }
+
+test('compact audio decodes one track at a time at half the 48 kHz rate',async t=>{
+  const {sound:s,restore}=await sound({}, {compact:true})
+  t.after(restore)
+  const rates=[]
+  let active=0,peak=0
+  class Context {
+    sampleRate=48000
+    resume(){return Promise.resolve()}
+    suspend(){return Promise.resolve()}
+    async decodeAudioData(){
+      rates.push(this.sampleRate)
+      peak=Math.max(peak,++active)
+      await Promise.resolve()
+      active--
+      return {duration:0}
+    }
+  }
+  for(const [key,value] of Object.entries({
+    AudioContext:Context,
+    OfflineAudioContext:class extends Context{
+      constructor(channels,length,rate){super();this.sampleRate=rate}
+    },
+    fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)})
+  })){
+    const prior=globalThis[key]
+    t.after(()=>{globalThis[key]=prior})
+    globalThis[key]=value
+  }
+  s.start()
+  s.start()
+  await new Promise(done=>setImmediate(done))
+  assert.deepEqual(rates,[24000,24000])
+  assert.equal(peak,1)
+})
 
 test('sound starts on, and one switch turns it off and on, kept in one setting',async()=>{
   const {sound:s, store, restore} = await sound()

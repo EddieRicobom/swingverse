@@ -92,7 +92,7 @@ function fastest(){
 }
 
 function realtime(ctx,game,wardrobe){
-  const sound=createSound()
+  const sound=createSound({compact:low})
   const assist=cameraAssist(),pulse=haptics()
   // Sound and music are on by default. Browsers let them start on the first key or tap.
   for(const type of ['keydown','pointerdown','pointerup','touchend'])addEventListener(type,()=>{sound.start()},{capture:true})

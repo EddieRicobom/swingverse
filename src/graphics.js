@@ -55,6 +55,9 @@ export function graphics(params,proof,{capPhoneHigh=false}={}){
   // A capture build never guards: its tools pick every setting themselves.
   const step=proof?0:stepAfter(stored(local,loadKey),now)
   const coarse=matchMedia('(pointer:coarse)').matches
+  // WebKit can terminate the page before a context-loss event reaches us.
+  // Reserve room for audio and streamed tiles from the first frame.
+  const iphone=!proof && /iPhone|iPod/.test(navigator.userAgent)
   // ?quality=auto|high|low overrides the saved pause-menu choice for one visit.
   let mode=[params.get('quality'),proof?null:stored(local,modeKey)].find(m=>modes.includes(m))??'auto'
   if(step>=1&&mode==='high'){
@@ -69,14 +72,14 @@ export function graphics(params,proof,{capPhoneHigh=false}={}){
   // smaller atlases and shadow maps and fewer pixels, whatever the device.
   const recovering=!proof&&(stored(session,lostKey)==='1'||step>0)
   const low=proof?params.has('low'):
-    coarse||navigator.deviceMemory<=4||mode==='low'||recovering
+    iphone||coarse||navigator.deviceMemory<=4||mode==='low'||recovering
   // In the capture build ?level=0..3 pins one quality level and ?effort=0..2
   // one main-thread effort, for measurements.
   const pin=proof&&params.has('level')?Number(params.get('level')):undefined
   const hold=proof&&params.has('effort')?Number(params.get('effort')):undefined
   const light=createQuality({tier:'low'})
   const limit=proof?undefined:
-    step>=2?{most:light.budget.most*guard.shrink,samples:light.samples}:
+    step>=2||iphone?{most:light.budget.most*guard.shrink,samples:light.samples}:
     capPhoneHigh&&coarse?{most:light.budget.most,samples:light.samples}:undefined
   const quality=createQuality({tier:low?'low':'high',mode,pin,hold,limit})
 

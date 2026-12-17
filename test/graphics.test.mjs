@@ -33,6 +33,16 @@ const {graphics,guard}=await import('../src/graphics.js')
 const open=(query='',proof=false,options)=>graphics(new URLSearchParams(query),proof,options)
 const mark=(ago,step=0)=>JSON.stringify({at:Date.now()-ago,step})
 
+test('iPhone reserves memory before the first gesture even with saved High',()=>{
+  const b=browser({coarse:true,saved:{'swing-quality':'high'}})
+  navigator.userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'
+  const g=open()
+  assert.equal(g.step,0)
+  assert.equal(g.quality.samples,0)
+  assert.equal(g.quality.budget.most,budgets.low.most*guard.shrink)
+  assert.equal(b.saved()['swing-quality'],'high')
+})
+
 test('a load leaves a mark that a steady run removes',()=>{
   const b=browser()
   const g=open()

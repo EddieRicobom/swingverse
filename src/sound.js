@@ -9,10 +9,23 @@ async function decode(ctx,url,seconds) {
   return {buffer,delay}
 }
 
-async function load(ctx) {
+async function load(ctx,compact) {
+  const scoreURL = new URL('../out/sound/rooftops.mp3',import.meta.url)
+  const cityURL = new URL('../out/sound/crossings.mp3',import.meta.url)
+  // Both tracks last over three minutes. Avoid overlapping decoder scratch
+  // buffers on phones and keep the playback context at its native rate.
+  if (compact) {
+    let decoder = ctx
+    if (ctx.sampleRate > 24000 && globalThis.OfflineAudioContext) {
+      try { decoder = new OfflineAudioContext(2,1,24000) } catch { /* Native rate only. */ }
+    }
+    const city = await decode(decoder,cityURL,lengths.city)
+    const music = await decode(decoder,scoreURL,lengths.music)
+    return {music,city}
+  }
   const [music,city] = await Promise.all([
-    decode(ctx,new URL('../out/sound/rooftops.mp3',import.meta.url),lengths.music),
-    decode(ctx,new URL('../out/sound/crossings.mp3',import.meta.url),lengths.city),
+    decode(ctx,scoreURL,lengths.music),
+    decode(ctx,cityURL,lengths.city),
   ])
   return {music,city}
 }
@@ -34,7 +47,7 @@ function stored(on) {
 
 // Call start, toggle or set synchronously inside a user gesture. Before then
 // there is no AudioContext, sound download or per-frame audio work.
-export function createSound() {
+export function createSound({compact=false}={}) {
   const cue = createScene()
   const playing = new Map()
   const heard = stored()
@@ -66,7 +79,7 @@ export function createSound() {
     enabled = true
     // Without a user gesture the context stays suspended until the next one.
     ctx.resume().catch(() => {})
-    loading ??= load(ctx).then(data=>{
+    loading ??= load(ctx,compact).then(data=>{
       bank = data
     }).catch(error=>{
       loading = null
