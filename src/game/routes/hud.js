@@ -19,6 +19,14 @@ const style = `
   -webkit-user-select:none;
 }
 .ink-route[hidden], .ink-route [hidden] {display:none!important}
+.ink-route .companion {
+  position:absolute;
+  width:8px;height:8px;
+  background:currentColor;
+  border:1px solid white;
+  box-shadow:0 0 0 1.5px #201b34,0 0 8px currentColor;
+  transform:translate(-50%,-50%) rotate(45deg);
+}
 .ink-route .watch {
   position:absolute;
   top:calc(var(--top) + clamp(12px, 2.4vh, 28px));
@@ -257,6 +265,27 @@ export function hud(blocks,water,north) {
   tip.insertBefore(ghost,range)
   const local = new Vector3(), head = new Vector3(), feet = new Vector3()
   const map = minimap(root,blocks,water,north)
+  const pins=[]
+  function locate(run,camera,show){
+    run.companions.forEach((npc,i)=>{
+      if(!pins[i]){
+        const pin=document.createElement('i')
+        pin.className='companion'
+        pin.style.color=npc.userData.color
+        pin.setAttribute('aria-hidden','true')
+        root.prepend(pin)
+        pins.push(pin)
+      }
+      const pin=pins[i]
+      local.copy(npc.position)
+      local.y+=3.6
+      local.project(camera)
+      pin.hidden=!show||!npc.visible||Math.abs(local.z)>1||Math.abs(local.x)>.98||Math.abs(local.y)>.96
+      if(pin.hidden)return
+      pin.style.left=(50+50*local.x)+'%'
+      pin.style.top=(50-50*local.y)+'%'
+    })
+  }
   document.body.append(root)
 
   // On a touch screen keep the pointer and its distance off the controls
@@ -367,10 +396,11 @@ export function hud(blocks,water,north) {
     if (state==='ready') arrival=passed
     // The map during a race, and in free roam the city alone, with no
     // marks of the course. None on the results.
-    const mapped=state==='ready' || state==='run' || run.roaming
+    const mapped=state==='ready' || state==='run' || run.roaming || state==='idle' && run.companions.length>0
+    locate(run,camera,mapped)
     map.canvas.hidden=!mapped
     root.classList.toggle('mapped',mapped)
-    if (mapped) map.draw(run,camera,t,!run.roaming)
+    if (mapped) map.draw(run,camera,t,!run.roaming && state!=='idle')
     if (!racing) { guide(camera,state==='ready' ? course[mark] : null,run.motor,state==='ready'); return }
     const done=state==='done'
     text(leg,done ? (run.record?'New best':'Finish') : (legs.find(l=>l.end>=mark)||legs.at(-1)).name)

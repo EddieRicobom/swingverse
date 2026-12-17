@@ -116,7 +116,7 @@ export function minimap(parent,blocks,water,north=[0,1]) {
     const fl = Math.hypot(fx,fz) || 1
     fx /= fl; fz /= fl
     const p = run.motor?.position || camera.position
-    const r = size/2, edge = r-5*scale, k = edge/reach
+    const r = size/2, edge = r-5*scale, k = edge/(marks?reach:165)
     // Ground offsets to the canvas: forward is up, right is right.
     const sx = (x,z)=>r+((x-p.x)*-fz+(z-p.z)*fx)*k
     const sy = (x,z)=>r-((x-p.x)*fx+(z-p.z)*fz)*k
@@ -141,6 +141,22 @@ export function minimap(parent,blocks,water,north=[0,1]) {
     c.strokeStyle = ink
     c.stroke()
     c.restore()
+    // Keep the player and course symbols above the companion diamonds.
+    for(const npc of run.companions||[]){
+      if(!npc.visible)continue
+      const {x,z}=npc.position
+      const dx=sx(x,z)-r,dy=sy(x,z)-r
+      const factor=Math.min(1,(edge-3*scale)/(Math.hypot(dx,dy)||1))
+      const u=r+dx*factor,v=r+dy*factor,s=3.4*scale
+      c.beginPath()
+      c.moveTo(u,v-s);c.lineTo(u+s,v);c.lineTo(u,v+s);c.lineTo(u-s,v)
+      c.closePath()
+      c.fillStyle=npc.userData.color
+      c.fill()
+      c.lineWidth=1.2*scale
+      c.strokeStyle=ink
+      c.stroke()
+    }
     // The checkpoint to reach, bright, and once one is passed the one after
     // it, small and faint. Held on the rim when far. No line of the course.
     if (marks && state !== 'idle') for (let j=mark>0?1:0;j>=0;j--) {

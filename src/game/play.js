@@ -29,7 +29,7 @@ export function play(ctx,asset,first){
   const lens=createLens(camera,motor,ctx)
   const fiber=createFiber(ctx)
   const powers=constellation(ctx,motor,lens,fiber)
-  const routes=createRoutes(ctx)
+  const routes=createRoutes(ctx,company.members)
   const shade=canyon(ctx.towers??ctx.shapes,ctx.canyon)
   const standoff=onSigns(ctx)
   const state={paused:false,paint:true,night:false,summit:false}
@@ -105,7 +105,7 @@ export function play(ctx,asset,first){
     if(input.power==='energy'&&powers.active.has('energy')&&!motor.action.flight)input={...input,flight:true}
     motor.step(cityTime,beat,input,lens.yaw,lens.pitch,rate)
     powers.after(cityTime,beat)
-    company.step(cityTime,beat*rate)
+    company.step(cityTime,beat)
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
     // Climbing the face of an awning can carry the body well away

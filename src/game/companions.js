@@ -11,7 +11,7 @@ export function companions(scene, motor) {
   const capsule = new CapsuleGeometry(.23,.65,3,8)
   const ring = new TorusGeometry(.9,.035,4,24)
   const trail = [], delta = new Vector3(), target = new Vector3(), from = new Vector3(), to = new Vector3(), avoid = new Vector3()
-  let sample = 0
+  let sample = 0, heading = 0
   const actors = powers.map((power,i)=>{
     const root = new Group(), body = new Group()
     const material = new MeshStandardMaterial({color:`hsl(${hues[i]},65%,58%)`,roughness:.75, transparent:true})
@@ -36,14 +36,24 @@ export function companions(scene, motor) {
     root.add(body,aura,echo)
     group.add(root)
     root.userData.power=power
+    root.userData.color=`hsl(${hues[i]},95%,70%)`
     return {root,body,limbs,aura,echo,material,glow,power,velocity:new Vector3(),phase:i*1.71,history:[],wasActive:false}
   })
   function reset(){
-    trail.length=0;sample=0
+    trail.length=0;sample=0;heading=motor.yaw||0
     for(const a of actors){a.root.visible=false;a.velocity.set(0,0,0);a.history.length=0;a.wasActive=false}
   }
   function step(t,dt){
     if(!(dt>0))return
+    const v=motor.velocity
+    if(v && Math.hypot(v.x,v.z)>3){
+      const turn=Math.atan2(v.x,v.z)-heading
+      heading+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*2))
+    }
+    if(trail.length && trail.at(-1).distanceToSquared(motor.position)>120**2){
+      trail.length=0
+      sample=0
+    }
     sample-=dt
     if(sample<=0){
       sample=.15
@@ -54,12 +64,12 @@ export function companions(scene, motor) {
       const a=actors[i], p=a.root.position
       // Follow actual travelled distance, so stopping never collapses the group.
       let distance=0, index=trail.length-1
-      const lag=55+Math.floor(i/2)*13
+      const lag=44+Math.floor(i/2)*8
       while(index>0&&distance<lag){distance+=trail[index].distanceTo(trail[index-1]);index--}
       target.copy(trail[Math.max(0,index)])
       // Spread out behind the starting heading before there is a recorded route.
       if(distance<lag){
-        const angle=(motor.yaw||0)+(Math.floor(i/2)-2.5)*.15
+        const angle=heading+(Math.floor(i/2)-2.5)*.39
         target.x-=Math.sin(angle)*(lag-distance)
         target.z-=Math.cos(angle)*(lag-distance)
       }
@@ -70,18 +80,31 @@ export function companions(scene, motor) {
       target.x+=side*(social?1.5:4)+Math.sin(t*.24+a.phase)*2
       target.z+=Math.cos(t*.21+a.phase)*2
       const flying=['flight','energy','orbit','storm'].includes(a.power)
+      if(a.power==='flight'||a.power==='energy'){
+        const angle=heading+(i===0?-.18:.18)
+        target.copy(motor.position)
+        target.x+=Math.sin(angle)*48
+        target.z+=Math.cos(angle)*48
+        target.y-=Math.min(32,Math.max(0,motor.position.y*.2))
+      }
       if(flying)target.y+=4+(a.power==='orbit'?12*Math.max(0,Math.sin(t*.6+a.phase)):Math.sin(t+a.phase))
       const active=Math.sin(t*.55+a.phase)>.65
-      if(!a.root.visible){p.copy(target);a.root.visible=true}
       // Keep a personal space even when the player doubles back through the group.
       avoid.subVectors(target,motor.position)
       if(avoid.length()<40){
         if(avoid.lengthSq()<.01)avoid.set(side,0,-1)
         target.copy(motor.position).add(avoid.normalize().multiplyScalar(40))
       }
+      // Regroup after a warp or getting stuck well outside the formation.
+      if(!a.root.visible||p.distanceTo(motor.position)>160){
+        p.copy(target)
+        a.velocity.set(0,0,0)
+        a.history.length=0
+        a.root.visible=true
+      }
       delta.subVectors(target,p)
       const gap=delta.length()
-      const speed=a.power==='rush'&&active?45:Math.min(25,2+gap*.6)
+      const speed=Math.min(420,gap*(a.power==='rush'&&active?5:2.2))
       delta.normalize().multiplyScalar(gap<1?0:speed)
       for(const other of actors){
         if(other===a||!other.root.visible)continue
@@ -89,7 +112,7 @@ export function companions(scene, motor) {
         const separation=avoid.length()
         if(separation>0&&separation<3)delta.addScaledVector(avoid,(3-separation)*3/separation)
       }
-      a.velocity.lerp(delta,1-Math.exp(-dt*2))
+      a.velocity.lerp(delta,1-Math.exp(-dt*6))
       to.copy(p).addScaledVector(a.velocity,dt)
       from.copy(p);from.y+=1
       to.y+=1
@@ -139,7 +162,7 @@ export function companions(scene, motor) {
       a.aura.scale.setScalar(a.power==='vision'?1+(t%3)*2:1)
       a.material.opacity=a.power==='phase'&&active?.3:1
       a.material.emissive.copy(a.material.color)
-      a.material.emissiveIntensity=a.power==='energy'?.9:.08
+      a.material.emissiveIntensity=a.power==='energy'?1.5:.65
       a.echo.visible=active&&['clone','rewind','warp'].includes(a.power)
       a.echo.position.set(side*2,0,-2)
       a.echo.rotation.y=a.body.rotation.y
@@ -147,5 +170,5 @@ export function companions(scene, motor) {
       if(a.power==='storm')a.glow.opacity=Math.sin(t*23)>.8?1:.15
     }
   }
-  return {step,reset}
+  return {step,reset,members:group.children}
 }
